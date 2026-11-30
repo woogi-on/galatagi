@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>갈아타기 계산기</title>
-<meta name="description" content="지금 집을 팔고 갈아탈 수 있는 단지를 국토부 실거래가로 계산합니다.">
+<title>집 살 수 있을까</title>
+<meta name="description" content="첫 집이든 갈아타기든, 내 돈과 대출로 어느 아파트까지 살 수 있는지 국토부 실거래가로 계산합니다.">
 <meta name="theme-color" content="#0B7A63">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="갈아타기">
+<meta name="apple-mobile-web-app-title" content="집살까">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -350,9 +350,9 @@ body.showdet .per{display:block!important}
 </style>
 
 <div class="wrap">
-  <div class="topbar"><h1>갈아타기 계산기</h1><button type="button" class="helpbtn" id="helpBtn" aria-haspopup="dialog">❓ 도움말</button></div>
+  <div class="topbar"><h1>집 살 수 있을까</h1><button type="button" class="helpbtn" id="helpBtn" aria-haspopup="dialog">❓ 도움말</button></div>
   <div class="firsttip" id="firstTip" hidden><span>처음이세요? 오른쪽 위 <b>❓ 도움말</b>에서 쓰는 법을 볼 수 있어요.</span><button type="button" id="firstTipX" aria-label="닫기">✕</button></div>
-  <p class="sub">지금 집을 팔고 다음 집으로 옮길 때, 모은 돈과 오른 시세에 따라 갈아탈 수 있는 단지가 어디까지인지 보여줍니다. 시간 슬라이더를 밀면 저축과 시세 상승이 쌓이면서 세로선이 오른쪽으로 이동합니다. 실거래가는 국토교통부 자료로 매주 자동 갱신됩니다.</p>
+  <p class="sub">첫 집을 사거나 지금 집을 팔고 갈아탈 때, 모은 돈과 대출, 오른 시세에 따라 살 수 있는 단지가 어디까지인지 보여줍니다. 시간 슬라이더를 밀면 저축과 시세 상승이 쌓이면서 세로선이 오른쪽으로 이동합니다. 실거래가는 국토교통부 자료로 매주 자동 갱신됩니다.</p>
   <p class="note dinfo" id="dataInfo"></p>
 
   <div class="installbar" id="installBar" hidden>
@@ -1356,7 +1356,7 @@ body.showdet .per{display:block!important}
   $('exportBtn').addEventListener('click', function(){
     var all = snapshot(); all.slots = SLOTS;
     var blob = new Blob([JSON.stringify(all, null, 1)], {type:'application/json'});
-    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '갈아타기-내설정.json';
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '집살까-내설정.json';
     document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
   });
   $('importBtn').addEventListener('click', function(){ $('importFile').click(); });
@@ -1754,14 +1754,14 @@ body.showdet .per{display:block!important}
     if(window.__inAppIOS) return ['오른쪽 아래(또는 위) <b>⋯</b> 메뉴를 눌러요', '<b>Safari로 열기</b>를 눌러요', 'Safari에서 아래 <b>공유 버튼 □↑</b> → <b>홈 화면에 추가</b>'];
     if(isIOS) return ['화면 아래 <b>공유 버튼 □↑</b>를 눌러요 (아이패드는 위쪽)', '목록을 내려서 <b>홈 화면에 추가</b>를 눌러요', '오른쪽 위 <b>추가</b>를 누르면 끝'];
     if(isSamsung) return ['아래 <b>≡</b> 메뉴를 눌러요', '<b>현재 페이지 추가 → 홈 화면</b> (또는 앱스)', '<b>추가</b>를 누르면 끝'];
-    if(isAndroid) return ['오른쪽 위 <b>⋮</b> 메뉴를 눌러요', '<b>앱 설치</b> 또는 <b>홈 화면에 추가 → 설치</b>', '홈 화면에 <b>갈아타기</b> 아이콘이 생겨요'];
+    if(isAndroid) return ['오른쪽 위 <b>⋮</b> 메뉴를 눌러요', '<b>앱 설치</b> 또는 <b>홈 화면에 추가 → 설치</b>', '홈 화면에 <b>집살까</b> 아이콘이 생겨요'];
     return ['주소창 오른쪽의 <b>설치 아이콘(⊕)</b>을 누르거나', '브라우저 메뉴에서 <b>앱 설치</b>를 눌러요'];
   }
   window.addEventListener('beforeinstallprompt', function(e){
     e.preventDefault(); deferredPrompt = e;
     showBar('📲 앱으로 설치하면 홈 화면에서 바로 열 수 있어요');
   });
-  window.addEventListener('appinstalled', function(){ $('installBar').hidden = true; deferredPrompt = null; toast('설치됐어요! 홈 화면에서 갈아타기를 열어보세요'); });
+  window.addEventListener('appinstalled', function(){ $('installBar').hidden = true; deferredPrompt = null; toast('설치됐어요! 홈 화면에서 집살까를 열어보세요'); });
   $('installBtn').addEventListener('click', function(){
     if(deferredPrompt){
       deferredPrompt.prompt();
@@ -1779,8 +1779,8 @@ body.showdet .per{display:block!important}
   }, 1500);
   $('shareApp').addEventListener('click', function(){
     var url = location.origin + location.pathname;  /* 개인 설정(#p=)은 절대 안 붙음 */
-    var text = '집 갈아타기 계산기: 지금 집 팔고 모은 돈·대출로 어느 단지까지 갈 수 있는지 보여주고, 국토부 실거래가로 매주 자동 갱신돼. 링크 열고 "앱 설치" 누르면 끝!';
-    if(navigator.share){ navigator.share({title: '갈아타기 계산기', text: text, url: url}).catch(function(){}); return; }
+    var text = '집 살 수 있을까: 첫 집이든 갈아타기든, 지금 가진 돈·모을 돈·대출로 어느 아파트까지 살 수 있는지 보여주고, 국토부 실거래가로 매주 자동 갱신돼. 링크 열고 "앱 설치" 누르면 끝!';
+    if(navigator.share){ navigator.share({title: '집 살 수 있을까', text: text, url: url}).catch(function(){}); return; }
     var all = text + '\n' + url;
     (navigator.clipboard ? navigator.clipboard.writeText(all) : Promise.reject()).then(function(){ toast('공유 문구와 링크를 복사했어요. 카톡에 붙여넣으세요'); }, function(){ prompt('아래 내용을 복사해서 보내세요', all); });
   });
