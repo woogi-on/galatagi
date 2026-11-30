@@ -245,6 +245,16 @@ body:not(.nlf) .nlfonly{display:none!important}
 .more-btn{display:block;width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
 .more-btn[hidden]{display:none}
 .rowrm{display:inline-block;margin-top:6px;border:1px solid var(--short);color:var(--short);background:transparent;border-radius:999px;padding:3px 12px;font:inherit;font-size:12px;cursor:pointer}
+.calc .cpsel{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit;font-size:16px}
+.cpres{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}
+.cpres div{background:var(--accent-soft);border-radius:8px;padding:10px 12px}
+.cpres span{display:block;font-size:12px;color:var(--muted)}
+.cpres b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.cpbreak{list-style:none;margin:0 0 8px;padding:0;font-size:13px}
+.cpbreak li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.cpbreak li.min{font-weight:700;color:var(--accent)}
+.cpbreak li small{color:var(--muted);font-weight:400}
+.cpapply{width:100%;border:0;border-radius:8px;background:var(--accent);color:#fff;font:inherit;font-weight:700;padding:10px;cursor:pointer}
 .slots .new{display:flex;gap:8px;margin:10px 0 4px}
 .slots .new input{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px}
 .slots .new button,.sl button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
@@ -335,7 +345,7 @@ body.showdet .per{display:block!important}
   <nav class="tabs" id="tabs" aria-label="화면 전환">
     <button type="button" data-go="me" aria-pressed="false"><i>🎚️</i>입력</button>
     <button type="button" data-go="apt" aria-pressed="true"><i>📊</i>결과<b class="tbadge" id="tBadge" hidden></b></button>
-    <button type="button" data-go="q" aria-pressed="false"><i>🔥</i>급매<b class="tbadge" id="qBadge" hidden></b></button>
+    <button type="button" data-go="q" aria-pressed="false"><i>🔍</i>아파트 찾기<b class="tbadge" id="qBadge" hidden></b></button>
     <button type="button" data-go="mg" aria-pressed="false"><i>🗂️</i>단지·저장</button>
   </nav>
 
@@ -406,6 +416,29 @@ body.showdet .per{display:block!important}
         <button type="button" id="b-hoga" aria-pressed="false">호가 기준</button>
       </div>
       <p class="note">상승률은 예시 값입니다. 매도 시 중개비(0.55%)와 양도세는 보유기간에 맞춰 자동 계산하는 단순 추정이며, 조정대상지역 거주요건·다주택 중과 등은 반영하지 않습니다. 실제 세금은 세무사에게 확인하세요.</p>
+    </section>
+    <section class="card panel calc" aria-label="주담대 계산기">
+      <h2>주담대 계산기 · 내 소득으로 얼마까지?</h2>
+      <p class="note" style="margin:0 0 10px">집값 기준 한도(LTV), 집값 구간 한도, 소득 기준 한도(DSR 40%) 중 가장 작은 금액이 실제로 받을 수 있는 주담대예요. 여기 넣는 소득은 이 계산기에서만 써요.</p>
+      <div class="ctl"><label for="cpSel">후보 단지에서 고르기 (선택)</label><select id="cpSel" class="cpsel"></select></div>
+      <div class="ctl num"><label for="cpPrice">집값</label><span class="nb"><input type="number" id="cpPrice" min="0" max="80" step="0.1" inputmode="decimal"><em>억</em></span></div>
+      <div class="ctl num"><label for="cpInc">연소득 (세전, 부부 합산 가능)</label><span class="nb"><input type="number" id="cpInc" min="0" max="100000" step="100" inputmode="numeric" placeholder="9200"><em>만원</em></span></div>
+      <div class="ctl num"><label for="cpEx">기존 대출 연 상환액 (신용대출 등)</label><span class="nb"><input type="number" id="cpEx" min="0" max="100000" step="50" inputmode="numeric"><em>만원</em></span></div>
+      <div class="ctl num"><label for="cpRate">주담대 금리</label><span class="nb"><input type="number" id="cpRate" min="1" max="12" step="0.1" inputmode="decimal"><em>%</em></span></div>
+      <div class="ctl num"><label for="cpStress">스트레스 금리 가산</label><span class="nb"><input type="number" id="cpStress" min="0" max="5" step="0.25" inputmode="decimal"><em>%p</em></span></div>
+      <div class="ctl num"><label for="cpLtv">LTV</label><span class="nb"><input type="number" id="cpLtv" min="0" max="90" step="5" inputmode="decimal"><em>%</em></span></div>
+      <div class="seg" role="group" aria-label="대출 기간" style="margin-bottom:10px">
+        <button type="button" id="cpY30" aria-pressed="true">30년</button>
+        <button type="button" id="cpY40" aria-pressed="false">40년</button>
+      </div>
+      <div class="cpres">
+        <div><span>받을 수 있는 주담대</span><b id="cpFinal">-</b></div>
+        <div><span>월 상환 (원리금균등)</span><b id="cpMonthly">-</b></div>
+      </div>
+      <ul class="cpbreak" id="cpBreak"></ul>
+      <button type="button" class="cpapply" id="cpApply">이 한도로 입력값 적용</button>
+      <p class="note" id="cpNote" style="margin:6px 0 0"></p>
+      <p class="note" style="margin:6px 0 0">2026년 기준 수도권·규제지역 주담대는 스트레스 금리 3%p 가산, 집값 15억 이하 6억 · 25억 이하 4억 · 25억 초과 2억 한도예요. 금리 유형(고정·주기형)에 따라 가산폭이 줄 수 있으니 실제 한도는 은행에서 확인하세요.</p>
     </section>
     </div>
 
@@ -577,7 +610,7 @@ body.showdet .per{display:block!important}
   var DEF = {house:'지금 집', sale:10, dep:5, credit:0, sellcost:0, buy:8, acq:0.2, acqYM:'2020-01', taxfree:true, leaseYM:'',
     extra:0, gf:0, gH:3, save:0.3, saveG:0,
     mortA:6, mortB:4, newcredit:0, fee:3.3, gT:3, reserve:0.5, rateM:4.5, rateC:4.5,
-    mode:'own', myDep:0, ltvF:70, ltvN:40, lifeFirst:true, firstTax:true, inc:'both', basis:'sise', area:'전체', grp:'tier', t:0, qSize:'all', qAfford:false, qMine:false, qAlert:false, tAlert:false, qRegion:'all', qText:'', fRegion:'seoul', fText:'', fSize:'all', fAfford:false, fSort:'price'};
+    mode:'own', myDep:0, ltvF:70, ltvN:40, lifeFirst:true, firstTax:true, inc:'both', basis:'sise', area:'전체', grp:'tier', t:0, qSize:'all', qAfford:false, qMine:false, qAlert:false, tAlert:false, qRegion:'all', qText:'', fRegion:'seoul', fText:'', fSize:'all', fAfford:false, fSort:'price', calc:null};
   var S = Object.assign({}, DEF);
   var CANDS = [];
   var LISTINGS = [];  /* 내가 넣은 매물: {rk, label, size, floor, price, memo, at} */   /* 후보 단지: {label, group, size, key | rule:{gu,umd,match,year}, hoga:[lo,hi], sOv, fb:[lo,hi]} */
@@ -779,7 +812,7 @@ body.showdet .per{display:block!important}
       $('sumBig').innerHTML = '0 <small>/ 0곳</small>';
       $('sumSub').textContent = when + ' 가용자금 ' + eok(F) + '. 아래 "후보 단지 추가"에서 단지를 검색해 넣어주세요.';
       $('per').innerHTML = '';
-      $('rows').innerHTML = '<div class="empty">아직 후보 단지가 없습니다. <button type="button" class="golink" data-go2="q">🔥 급매</button> 탭의 "실거래 기준 아파트 찾기"에서 지역을 골라 <b>+ 후보</b>를 누르거나, <button type="button" class="golink" data-go2="mg">🗂️ 단지·저장</button> 탭에서 단지명으로 검색해 추가하세요.</div>';
+      $('rows').innerHTML = '<div class="empty">아직 후보 단지가 없습니다. <button type="button" class="golink" data-go2="q">🔍 아파트 찾기</button> 탭의 "실거래 기준 아파트 찾기"에서 지역을 골라 <b>+ 후보</b>를 누르거나, <button type="button" class="golink" data-go2="mg">🗂️ 단지·저장</button> 탭에서 단지명으로 검색해 추가하세요.</div>';
       if($('lList')) renderListings();
       renderFinder();
       return;
@@ -1088,7 +1121,7 @@ body.showdet .per{display:block!important}
     document.body.classList.toggle('first', S.mode === 'first');
     $('saveNote').textContent = S.saveG ? '1년 뒤 ' + eok(saveRate(1)) + ' · 2년 뒤 ' + eok(saveRate(2)) + ' · 4년 뒤 ' + eok(saveRate(4)) + ' / 년' : '매년 같은 금액을 모으는 것으로 계산합니다.';
   }
-  function all(){ persist(); syncControls(); renderMarks(); render(); }
+  function all(){ persist(); syncControls(); renderMarks(); render(); if(typeof renderCalc === 'function' && $('cpFinal')) renderCalc(); }
   keys.forEach(function(k){
     var el = $(k);
     el.addEventListener('input', function(){ var v = parseFloat(el.value); if(isNaN(v)) return; S[k] = v; all(); });
@@ -1455,7 +1488,7 @@ body.showdet .per{display:block!important}
     readSWQ().then(function(old){
       if(old.notifiedVer === DATA.updated) return syncAlertQ();   /* 이 데이터로 이미 알림 보냄(백그라운드에서) */
       notifyQ('급매 의심 ' + fresh.length + '건 새로 나왔어요', fresh.slice(0, 3).map(describeQ).join(' · ') + (fresh.length > 3 ? ' 외 ' + (fresh.length - 3) + '건' : ''));
-      toast('새 급매 의심 ' + fresh.length + '건 · 🔥 급매 탭에서 확인');
+      toast('새 급매 의심 ' + fresh.length + '건 · 🔍 아파트 찾기 탭에서 확인');
       return syncAlertQ({notifiedVer: DATA.updated});
     });
   }
@@ -1466,7 +1499,7 @@ body.showdet .per{display:block!important}
     b.classList.toggle('on', !!S.qAlert && perm === 'granted');
     b.textContent = S.qAlert && perm === 'granted' ? '🔔 급매 알림 켜짐 (눌러서 끄기)' : '🔔 실거래 급매 알림 켜기';
     var cond = (S.qSize === 'all' ? '전체 면적' : S.qSize + '㎡') + (S.qAfford ? ' · 지금 가용자금으로 살 수 있는 것' : '') + (S.qMine ? ' · 내 후보 단지' : '');
-    if(!supported) n.textContent = '이 브라우저는 알림을 지원하지 않습니다. 대신 앱을 열면 🔥 급매 탭에 새 급매 개수가 표시됩니다.';
+    if(!supported) n.textContent = '이 브라우저는 알림을 지원하지 않습니다. 대신 앱을 열면 🔍 아파트 찾기 탭에 새 급매 개수가 표시됩니다.';
     else if(perm === 'denied') n.textContent = '알림이 차단돼 있습니다. 폰 설정 → 앱(또는 브라우저) → 알림에서 이 사이트 알림을 허용해 주세요.';
     else if(S.qAlert && perm === 'granted') n.textContent = '조건: ' + cond + '. 매주 데이터가 갱신될 때 새로 나온 급매 의심 거래가 있으면 알려드려요. 안드로이드에서 앱으로 설치하면 앱을 안 열어도 알림이 올 수 있지만, 확인 시점은 폰이 정해서 하루 이상 늦을 수 있어요. 앱을 열면 바로 확인합니다.';
     else n.textContent = '아래 필터(면적·예산·내 후보)에 맞는, 싸게 팔린 실거래가 새로 신고되면 알려드립니다. 지금 나와 있는 매물(호가)은 공개 데이터가 없어 알림을 드릴 수 없어요.';
@@ -1649,8 +1682,61 @@ body.showdet .per{display:block!important}
     (navigator.clipboard ? navigator.clipboard.writeText(all) : Promise.reject()).then(function(){ toast('공유 문구와 링크를 복사했어요. 카톡에 붙여넣으세요'); }, function(){ prompt('아래 내용을 복사해서 보내세요', all); });
   });
 
+  /* ===== 주담대 계산기 (LTV · 구간 한도 · DSR 중 최소) ===== */
+  function cpDefaults(){
+    var ltv = S.mode === 'first' ? curLtv() : 40;
+    return {price: 0, inc: 0, ex: 0, rate: S.rateM, stress: 3, ltv: ltv, years: 30};
+  }
+  function cpGet(){ return Object.assign(cpDefaults(), S.calc || {}); }
+  /* 규제상 구간 한도(수도권·규제지역): 15억 이하 6억, 25억 이하 4억, 초과 2억. 입력값(주담대 칸)과 별개 */
+  function tierCap(p){ return p <= 15 + 1e-9 ? 6 : p <= 25 + 1e-9 ? 4 : 2; }
+  function annuity(r, yrs){ var i = r / 100 / 12, n = yrs * 12; return i ? (1 - Math.pow(1 + i, -n)) / i : n; }
+  function renderCalc(){
+    var x = cpGet(), sel = $('cpSel');
+    var opts = '<option value="">직접 입력</option>' + C.map(function(c, i){ return '<option value="' + i + '">' + esc(c.name) + ' ' + c.size + '㎡ · ' + eok(mid(c)) + '</option>'; }).join('');
+    if(sel._h !== opts){ sel.innerHTML = opts; sel._h = opts; }
+    [['cpPrice', x.price ? r2(x.price) : ''], ['cpInc', x.inc ? Math.round(x.inc) : ''], ['cpEx', x.ex ? Math.round(x.ex) : ''], ['cpRate', r2(x.rate)], ['cpStress', r2(x.stress)], ['cpLtv', r2(x.ltv)]].forEach(function(a){
+      if(document.activeElement !== $(a[0])) $(a[0]).value = a[1];
+    });
+    seg('cpY30', 'cpY40', x.years !== 40);
+    var p = +x.price || 0;
+    if(!p){ $('cpFinal').textContent = '-'; $('cpMonthly').textContent = '-'; $('cpBreak').innerHTML = '<li><span>집값을 넣거나 후보 단지를 고르세요</span></li>'; $('cpApply').hidden = true; $('cpNote').textContent = ''; return; }
+    var byLtv = p * (+x.ltv || 0) / 100, byTier = tierCap(p), items = [['집값 × LTV ' + r2(x.ltv) + '%', byLtv], ['집값 구간 한도', byTier]];
+    var inc = (+x.inc || 0) / 10000, ex = (+x.ex || 0) / 10000, byDsr = null;
+    if(inc > 0){
+      var room = Math.max(inc * 0.4 - ex, 0);
+      byDsr = room / 12 * annuity((+x.rate || 0) + (+x.stress || 0), x.years);
+      items.push(['소득 기준 DSR 40%', byDsr, '(금리 ' + r2((+x.rate || 0) + (+x.stress || 0)) + '%로 심사)']);
+    }
+    var fin = Math.min.apply(null, items.map(function(a){ return a[1]; }));
+    $('cpFinal').textContent = eok(fin);
+    $('cpMonthly').textContent = man(pmt(fin, +x.rate || 0, x.years));
+    $('cpBreak').innerHTML = items.map(function(a){ return '<li class="' + (Math.abs(a[1] - fin) < 1e-9 ? 'min' : '') + '"><span>' + a[0] + (a[2] ? ' <small>' + a[2] + '</small>' : '') + '</span><span>' + eok(a[1]) + '</span></li>'; }).join('') +
+      (inc > 0 ? '' : '<li><span><small>연소득을 넣으면 DSR 한도까지 계산해요</small></span><span></span></li>');
+    var tierName = p < CAP - 1e-9 ? '주담대 (15억 미만)' : '주담대 (15억 이상)';
+    $('cpApply').hidden = false;
+    $('cpApply').textContent = '이 한도(' + eok(Math.round(fin * 10) / 10) + ')를 ' + tierName + '에 적용';
+    $('cpNote').textContent = '적용하면 위 "' + tierName + '" 칸이 바뀌고 결과 탭 계산에 바로 반영돼요. 신용대출 1억 초과 보유 시 1년간 규제지역 주택 구입이 제한되는 점도 확인하세요.';
+  }
+  function setCalc(k, v){ S.calc = Object.assign(cpGet(), S.calc || {}); S.calc[k] = v; persist(); renderCalc(); }
+  [['cpPrice', 'price'], ['cpInc', 'inc'], ['cpEx', 'ex'], ['cpRate', 'rate'], ['cpStress', 'stress'], ['cpLtv', 'ltv']].forEach(function(a){
+    $(a[0]).addEventListener('input', function(e){ var v = parseFloat(e.target.value); setCalc(a[1], isNaN(v) ? 0 : v); if(a[0] === 'cpPrice') $('cpSel').value = ''; });
+    $(a[0]).addEventListener('focus', function(e){ try{ e.target.select(); }catch(err){} });
+  });
+  $('cpSel').addEventListener('change', function(e){ var c = C[parseInt(e.target.value, 10)]; if(c) setCalc('price', r2(mid(c))); });
+  $('cpY30').addEventListener('click', function(){ setCalc('years', 30); });
+  $('cpY40').addEventListener('click', function(){ setCalc('years', 40); });
+  $('cpApply').addEventListener('click', function(){
+    var x = cpGet(), p = +x.price || 0; if(!p) return;
+    var items = [p * (+x.ltv || 0) / 100, tierCap(p)];
+    var inc = (+x.inc || 0) / 10000; if(inc > 0) items.push(Math.max(inc * 0.4 - (+x.ex || 0) / 10000, 0) / 12 * annuity((+x.rate || 0) + (+x.stress || 0), x.years));
+    var fin = Math.round(Math.min.apply(null, items) * 10) / 10, k = p < CAP - 1e-9 ? 'mortA' : 'mortB';
+    if(!confirm((k === 'mortA' ? '주담대 (15억 미만)' : '주담대 (15억 이상)') + ' 칸을 ' + eok(S[k]) + ' → ' + eok(fin) + '(으)로 바꿀까요?')) return;
+    S[k] = fin; S.rateM = +x.rate || S.rateM; all(); renderCalc(); toast('주담대 한도를 ' + eok(fin) + '로 적용했어요');
+  });
+
   function showInfo(msg){ $('dataInfo').textContent = msg; }
-  syncControls(); renderMarks(); refresh(); renderEditor(); renderSlots(); renderAlert(); renderAlertQ();
+  syncControls(); renderMarks(); refresh(); renderEditor(); renderSlots(); renderAlert(); renderAlertQ(); renderCalc();
   if(S.tAlert) registerBg();
   if(S.qAlert){ S.qAlert = false; persist(); unregisterBgQ(); syncAlertQ(); }
   if(fromLink) toast('개인 설정을 불러왔습니다');
@@ -1663,7 +1749,7 @@ body.showdet .per{display:block!important}
     var changed = false;
     C.forEach(function(c){ if(c.src === 'api'){ c.cd.fb = [c.sLo, c.sHi, c.med]; changed = true; } });
     if(changed) persist();
-    checkNewTrades(); renderAlert(); checkNewQuick();
+    checkNewTrades(); renderAlert(); checkNewQuick(); renderCalc();
     showInfo('실거래 ' + (dj.updated || '') + ' 갱신 · ' + (dj.source || '') + ' · 단지 ' + (dj.complexes || []).length.toLocaleString('ko-KR') + '곳' + (dj.quick ? ' · 급매 의심 ' + dj.quick.length + '건' : ''));
   }).catch(function(){
     showInfo('실거래 데이터(data/data.json)를 불러오지 못했습니다. 저장된 값으로 계산합니다.');
