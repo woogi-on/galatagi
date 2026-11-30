@@ -182,7 +182,8 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
 .alertbox button{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .alertbox button.on{background:var(--accent);color:#fff}
 .newb{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;background:var(--short);color:#fff;font-size:10px;font-weight:700;vertical-align:2px}
-.ctl.num{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ctl.num{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px}
+.ctl.num .sl{flex:1 1 100%;width:100%;margin:2px 0 4px;accent-color:var(--accent);touch-action:pan-y;height:28px}
 .ctl.num label{margin:0;flex:1 1 auto;min-width:0}
 .ctl.num output{display:none}
 .nb{display:flex;align-items:center;gap:4px;flex:none}
@@ -202,6 +203,18 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
 .lv.fair{background:var(--line);color:var(--fg)}
 .lv.pricey{background:transparent;border:1px solid var(--line);color:var(--muted)}
 .ql .qp .sm{display:block;margin-top:4px;font-size:11px;border-color:var(--line);color:var(--fg)}
+.swrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.swrow span{min-width:0}
+.swrow b{display:block;font-size:14px}
+.swrow small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.alertbox .tsw{border:0;border-radius:0;background:none;padding:0;color:inherit}
+.tsw{flex:none;display:flex;align-items:center;gap:6px;border:0;background:none;padding:0;cursor:pointer;font:inherit}
+.tsw i{position:relative;width:48px;height:28px;border-radius:14px;background:var(--line);transition:background .15s}
+.tsw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.tsw em{font-style:normal;font-weight:800;font-size:13px;min-width:30px;color:var(--muted)}
+.tsw[aria-checked="true"] i{background:var(--accent)}
+.tsw[aria-checked="true"] i::after{left:23px}
+.tsw[aria-checked="true"] em{color:var(--accent)}
 .slots .new{display:flex;gap:8px;margin:10px 0 4px}
 .slots .new input{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px}
 .slots .new button,.sl button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
@@ -288,12 +301,12 @@ body.showdet .per{display:block!important}
     <section class="card panel" aria-label="지금 집">
       <h2>지금 집 매도</h2>
       <div class="ctl"><label for="house">집 이름</label><input type="text" id="house" maxlength="30"></div>
-      <div class="ctl num"><label for="sale">지금 매도 예상가 <output id="o-sale"></output></label><span class="nb"><input type="number" id="sale" min="0" max="40" step="0.05" inputmode="decimal"><em>억</em></span></div>
-      <div class="ctl num"><label for="dep">전세보증금 승계 <output id="o-dep"></output></label><span class="nb"><input type="number" id="dep" min="0" max="30" step="0.1" inputmode="decimal"><em>억</em></span></div>
-      <div class="ctl num"><label for="credit">기존 대출 (매도 때 갚을 돈)<output id="o-credit"></output></label><span class="nb"><input type="number" id="credit" min="0" max="15" step="0.01" inputmode="decimal"><em>억</em></span></div>
-      <div class="ctl num"><label for="sellcost">기타 매도 비용 (직접 추가)<output id="o-sellcost"></output></label><span class="nb"><input type="number" id="sellcost" min="0" max="3" step="0.05" inputmode="decimal"><em>억</em></span></div>
-      <div class="ctl num"><label for="buy">살 때 가격 <output id="o-buy"></output></label><span class="nb"><input type="number" id="buy" min="0" max="40" step="0.05" inputmode="decimal"><em>억</em></span></div>
-      <div class="ctl num"><label for="acq">살 때 부대비용 (취득세·중개 등)<output id="o-acq"></output></label><span class="nb"><input type="number" id="acq" min="0" max="3" step="0.01" inputmode="decimal"><em>억</em></span></div>
+      <div class="ctl num"><label for="sale">지금 매도 예상가 <output id="o-sale"></output></label><span class="nb"><input type="number" id="sale" min="0" max="40" step="0.05" inputmode="decimal"><em>억</em></span><input type="range" class="sl" data-k="sale" min="0" max="40" step="0.05" aria-label="sale 슬라이더"></div>
+      <div class="ctl num"><label for="dep">전세보증금 승계 <output id="o-dep"></output></label><span class="nb"><input type="number" id="dep" min="0" max="30" step="0.1" inputmode="decimal"><em>억</em></span><input type="range" class="sl" data-k="dep" min="0" max="30" step="0.1" aria-label="dep 슬라이더"></div>
+      <div class="ctl num"><label for="credit">기존 대출 (매도 때 갚을 돈)<output id="o-credit"></output></label><span class="nb"><input type="number" id="credit" min="0" max="15" step="0.01" inputmode="decimal"><em>억</em></span><input type="range" class="sl" data-k="credit" min="0" max="15" step="0.01" aria-label="credit 슬라이더"></div>
+      <div class="ctl num"><label for="sellcost">기타 매도 비용 (직접 추가)<output id="o-sellcost"></output></label><span class="nb"><input type="number" id="sellcost" min="0" max="3" step="0.05" inputmode="decimal"><em>억</em></span><input type="range" class="sl" data-k="sellcost" min="0" max="3" step="0.05" aria-label="sellcost 슬라이더"></div>
+      <div class="ctl num"><label for="buy">살 때 가격 <output id="o-buy"></output></label><span class="nb"><input type="number" id="buy" min="0" max="40" step="0.05" inputmode="decimal"><em>억</em></span><input type="range" class="sl" data-k="buy" min="0" max="40" step="0.05" aria-label="buy 슬라이더"></div>
+      <div class="ctl num"><label for="acq">살 때 부대비용 (취득세·중개 등)<output id="o-acq"></output></label><span class="nb"><input type="number" id="acq" min="0" max="3" step="0.01" inputmode="decimal"><em>억</em></span><input type="range" class="sl" data-k="acq" min="0" max="3" step="0.01" aria-label="acq 슬라이더"></div>
       <div class="ctl"><label for="acqYM">취득(잔금) 월</label><input type="month" id="acqYM"></div>
       <div class="seg" role="group" aria-label="1세대 1주택 비과세" style="margin-bottom:10px">
         <button type="button" id="tf-y" aria-pressed="true">1주택 비과세 적용</button>
@@ -301,29 +314,29 @@ body.showdet .per{display:block!important}
       </div>
       <div class="ctl"><label for="leaseYM">전세 만기 월 (선택)</label><input type="month" id="leaseYM"></div>
       <p class="note" id="autoSell" style="margin:-4px 0 10px"></p>
-      <div class="ctl num"><label for="extra">별도 보유 자금 <output id="o-extra"></output></label><span class="nb"><input type="number" id="extra" min="0" max="10" step="0.05" inputmode="decimal"><em>억</em></span></div>
-      <div class="ctl num"><label for="gf">배우자·파트너 자금 <output id="o-gf"></output></label><span class="nb"><input type="number" id="gf" min="0" max="15" step="0.1" inputmode="decimal"><em>억</em></span></div>
-      <div class="ctl num"><label for="gH">지금 집 연 상승률 <output id="o-gH"></output></label><span class="nb"><input type="number" id="gH" min="-10" max="15" step="0.5" inputmode="decimal"><em>%</em></span></div>
+      <div class="ctl num"><label for="extra">별도 보유 자금 <output id="o-extra"></output></label><span class="nb"><input type="number" id="extra" min="0" max="10" step="0.05" inputmode="decimal"><em>억</em></span><input type="range" class="sl" data-k="extra" min="0" max="10" step="0.05" aria-label="extra 슬라이더"></div>
+      <div class="ctl num"><label for="gf">배우자·파트너 자금 <output id="o-gf"></output></label><span class="nb"><input type="number" id="gf" min="0" max="15" step="0.1" inputmode="decimal"><em>억</em></span><input type="range" class="sl" data-k="gf" min="0" max="15" step="0.1" aria-label="gf 슬라이더"></div>
+      <div class="ctl num"><label for="gH">지금 집 연 상승률 <output id="o-gH"></output></label><span class="nb"><input type="number" id="gH" min="-10" max="15" step="0.5" inputmode="decimal"><em>%</em></span><input type="range" class="sl" data-k="gH" min="-10" max="15" step="0.5" aria-label="gH 슬라이더"></div>
       <div class="cur"><span>현재 자금</span><b id="curFund"></b><small id="curAt"></small></div>
 
     </section>
     <section class="card panel" aria-label="저축">
       <h2>저축</h2>
-      <div class="ctl num"><label for="save">올해 모으는 돈 <output id="o-save"></output></label><span class="nb"><input type="number" id="save" min="0" max="5" step="0.05" inputmode="decimal"><em>억/년</em></span></div>
-      <div class="ctl num"><label for="saveG">저축액 연 상승률 <output id="o-saveG"></output></label><span class="nb"><input type="number" id="saveG" min="-20" max="20" step="1" inputmode="decimal"><em>%</em></span></div>
+      <div class="ctl num"><label for="save">올해 모으는 돈 <output id="o-save"></output></label><span class="nb"><input type="number" id="save" min="0" max="5" step="0.05" inputmode="decimal"><em>억/년</em></span><input type="range" class="sl" data-k="save" min="0" max="5" step="0.05" aria-label="save 슬라이더"></div>
+      <div class="ctl num"><label for="saveG">저축액 연 상승률 <output id="o-saveG"></output></label><span class="nb"><input type="number" id="saveG" min="-20" max="20" step="1" inputmode="decimal"><em>%</em></span><input type="range" class="sl" data-k="saveG" min="-20" max="20" step="1" aria-label="saveG 슬라이더"></div>
       <p class="note" id="saveNote" style="margin:-4px 0 10px"></p>
 
     </section>
     <section class="card panel" aria-label="대출 조건">
       <h2>갈아탈 집 대출·비용</h2>
-      <div class="ctl num"><label for="mortA">주담대 (15억 미만)<output id="o-mortA"></output></label><span class="nb"><input type="number" id="mortA" min="0" max="9" step="0.5" inputmode="decimal"><em>억</em></span></div>
-      <div class="ctl num"><label for="mortB">주담대 (15억 이상)<output id="o-mortB"></output></label><span class="nb"><input type="number" id="mortB" min="0" max="9" step="0.5" inputmode="decimal"><em>억</em></span></div>
-      <div class="ctl num"><label for="newcredit">신규 신용대출 <output id="o-newcredit"></output></label><span class="nb"><input type="number" id="newcredit" min="0" max="3" step="0.1" inputmode="decimal"><em>억</em></span></div>
-      <div class="ctl num"><label for="fee">취득세·중개·이사·수리 <output id="o-fee"></output></label><span class="nb"><input type="number" id="fee" min="0" max="6" step="0.1" inputmode="decimal"><em>%</em></span></div>
-      <div class="ctl num"><label for="gT">갈아탈 단지 연 상승률 <output id="o-gT"></output></label><span class="nb"><input type="number" id="gT" min="-10" max="15" step="0.5" inputmode="decimal"><em>%</em></span></div>
-      <div class="ctl num"><label for="reserve">남겨둘 비상금 <output id="o-reserve"></output></label><span class="nb"><input type="number" id="reserve" min="0" max="3" step="0.1" inputmode="decimal"><em>억</em></span></div>
-      <div class="ctl num"><label for="rateM">주담대 금리 (월 상환 계산용)<output id="o-rateM"></output></label><span class="nb"><input type="number" id="rateM" min="2" max="8" step="0.1" inputmode="decimal"><em>%</em></span></div>
-      <div class="ctl num"><label for="rateC">신용대출 금리 (월 이자 계산용)<output id="o-rateC"></output></label><span class="nb"><input type="number" id="rateC" min="2" max="8" step="0.1" inputmode="decimal"><em>%</em></span></div>
+      <div class="ctl num"><label for="mortA">주담대 (15억 미만)<output id="o-mortA"></output></label><span class="nb"><input type="number" id="mortA" min="0" max="9" step="0.5" inputmode="decimal"><em>억</em></span><input type="range" class="sl" data-k="mortA" min="0" max="9" step="0.5" aria-label="mortA 슬라이더"></div>
+      <div class="ctl num"><label for="mortB">주담대 (15억 이상)<output id="o-mortB"></output></label><span class="nb"><input type="number" id="mortB" min="0" max="9" step="0.5" inputmode="decimal"><em>억</em></span><input type="range" class="sl" data-k="mortB" min="0" max="9" step="0.5" aria-label="mortB 슬라이더"></div>
+      <div class="ctl num"><label for="newcredit">신규 신용대출 <output id="o-newcredit"></output></label><span class="nb"><input type="number" id="newcredit" min="0" max="3" step="0.1" inputmode="decimal"><em>억</em></span><input type="range" class="sl" data-k="newcredit" min="0" max="3" step="0.1" aria-label="newcredit 슬라이더"></div>
+      <div class="ctl num"><label for="fee">취득세·중개·이사·수리 <output id="o-fee"></output></label><span class="nb"><input type="number" id="fee" min="0" max="6" step="0.1" inputmode="decimal"><em>%</em></span><input type="range" class="sl" data-k="fee" min="0" max="6" step="0.1" aria-label="fee 슬라이더"></div>
+      <div class="ctl num"><label for="gT">갈아탈 단지 연 상승률 <output id="o-gT"></output></label><span class="nb"><input type="number" id="gT" min="-10" max="15" step="0.5" inputmode="decimal"><em>%</em></span><input type="range" class="sl" data-k="gT" min="-10" max="15" step="0.5" aria-label="gT 슬라이더"></div>
+      <div class="ctl num"><label for="reserve">남겨둘 비상금 <output id="o-reserve"></output></label><span class="nb"><input type="number" id="reserve" min="0" max="3" step="0.1" inputmode="decimal"><em>억</em></span><input type="range" class="sl" data-k="reserve" min="0" max="3" step="0.1" aria-label="reserve 슬라이더"></div>
+      <div class="ctl num"><label for="rateM">주담대 금리 (월 상환 계산용)<output id="o-rateM"></output></label><span class="nb"><input type="number" id="rateM" min="2" max="8" step="0.1" inputmode="decimal"><em>%</em></span><input type="range" class="sl" data-k="rateM" min="2" max="8" step="0.1" aria-label="rateM 슬라이더"></div>
+      <div class="ctl num"><label for="rateC">신용대출 금리 (월 이자 계산용)<output id="o-rateC"></output></label><span class="nb"><input type="number" id="rateC" min="2" max="8" step="0.1" inputmode="decimal"><em>%</em></span><input type="range" class="sl" data-k="rateC" min="2" max="8" step="0.1" aria-label="rateC 슬라이더"></div>
       <div class="seg" role="group" aria-label="가격 기준">
         <button type="button" id="b-sise" aria-pressed="true">실거래가 기준</button>
         <button type="button" id="b-hoga" aria-pressed="false">호가 기준</button>
@@ -386,10 +399,12 @@ body.showdet .per{display:block!important}
 
       <section class="card radar" data-tab="q" style="margin-top:16px" aria-label="실거래 급매">
         <h2 style="font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 6px;font-weight:600">실거래로 본 급매 · 이미 팔린 거래(참고)</h2>
-        <div class="alertbox">
-          <button type="button" id="alertBtnQ">🔔 실거래 급매 알림 켜기</button>
-          <p class="fine" id="alertNoteQ" style="margin:6px 0 0"></p>
+<div class="alertbox tbox">
+          <div class="swrow"><span><b>🔔 실거래 발생 알림</b><small>내 후보 단지에 새 실거래가 신고되면 알려줘요</small></span>
+            <button type="button" class="tsw" role="switch" aria-checked="false"><i></i><em>OFF</em></button></div>
+          <p class="fine alertNoteT" style="margin:6px 0 0"></p>
         </div>
+        <div hidden><button type="button" id="alertBtnQ"></button><p id="alertNoteQ"></p></div>
         <p class="fine" id="qRule" style="margin:0 0 10px"></p>
         <div class="tools">
           <div class="chips" id="qSize" role="group" aria-label="면적"></div>
@@ -400,9 +415,10 @@ body.showdet .per{display:block!important}
       </section>
 
       <section class="card alertcard" data-tab="mg" style="margin-top:0" aria-label="실거래 알림">
-        <div class="alertbox" style="margin:0;border:0;padding:0">
-          <button type="button" id="alertBtn">🔔 내 후보 단지 실거래 알림 켜기</button>
-          <p class="fine" id="alertNote" style="margin:6px 0 0"></p>
+<div class="alertbox tbox" style="margin:0;border:0;padding:0">
+          <div class="swrow"><span><b>🔔 실거래 발생 알림</b><small>내 후보 단지에 새 실거래가 신고되면 알려줘요</small></span>
+            <button type="button" class="tsw" role="switch" aria-checked="false"><i></i><em>OFF</em></button></div>
+          <p class="fine alertNoteT" style="margin:6px 0 0"></p>
         </div>
       </section>
 
@@ -819,6 +835,7 @@ body.showdet .per{display:block!important}
   function seg(a, b, on){ $(a).setAttribute('aria-pressed', on); $(b).setAttribute('aria-pressed', !on); }
   function syncControls(){
     keys.forEach(function(k){ if(document.activeElement !== $(k)) $(k).value = r2(S[k]); $('o-' + k).textContent = fmt[k](S[k]); });
+    Array.prototype.forEach.call(document.querySelectorAll('input.sl'), function(el){ if(!el._drag) el.value = S[el.getAttribute('data-k')]; });
     $('house').value = S.house; $('acqYM').value = S.acqYM || ''; $('leaseYM').value = S.leaseYM || '';
     $('t').value = S.t;
     $('o-gH2').textContent = fmt.gH(S.gH);
@@ -839,6 +856,27 @@ body.showdet .per{display:block!important}
     });
     el.addEventListener('focus', function(){ try{ el.select(); }catch(e){} });
     el.addEventListener('wheel', function(e){ if(document.activeElement === el) el.blur(); }, {passive:true});
+  });
+  /* 슬라이더: 손가락을 옆으로 밀 때만 값이 바뀌고, 위아래로 스크롤하다 스친 건 무시 */
+  Array.prototype.forEach.call(document.querySelectorAll('input.sl'), function(el){
+    var k = el.getAttribute('data-k'), g = null;
+    function apply(){ var v = parseFloat(el.value); if(isNaN(v)) return; S[k] = v; all(); }
+    el.addEventListener('touchstart', function(e){ var t = e.touches[0]; g = {x: t.clientX, y: t.clientY, v: S[k], dir: null}; el._drag = true; }, {passive: true});
+    el.addEventListener('touchmove', function(e){
+      if(!g || g.dir) return;
+      var t = e.touches[0], dx = Math.abs(t.clientX - g.x), dy = Math.abs(t.clientY - g.y);
+      if(dx > 6 || dy > 6) g.dir = dy > dx ? 'v' : 'h';
+      if(g.dir === 'v'){ el.value = g.v; }
+    }, {passive: true});
+    function end(){
+      if(g){ if(g.dir === 'v'){ el.value = g.v; S[k] = g.v; all(); } else apply(); }
+      g = null; el._drag = false;
+    }
+    el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+    el.addEventListener('input', function(){
+      if(g){ if(g.dir === 'v'){ el.value = g.v; return; } if(g.dir !== 'h') return; }  /* 방향 정해질 때까지 대기 */
+      apply();
+    });
   });
   $('house').addEventListener('input', function(e){ S.house = e.target.value; persist(); render(); });
   $('acqYM').addEventListener('change', function(e){ S.acqYM = e.target.value; all(); });
@@ -878,7 +916,7 @@ body.showdet .per{display:block!important}
     });
     $('edit').innerHTML = h || '<p class="fine">후보 단지가 없습니다.</p>';
   }
-  function refresh(){ rebuild(); renderChips(); render(); if(typeof renderAlert === 'function' && $('alertNote')) renderAlert(); }
+  function refresh(){ rebuild(); renderChips(); render(); if(typeof renderAlert === 'function' && document.querySelector('.alertNoteT')) renderAlert(); }
   $('edit').addEventListener('change', function(e){
     var i = parseInt(e.target.getAttribute('data-i'), 10), k = e.target.getAttribute('data-k');
     if(isNaN(i) || !k || !C[i]) return;
@@ -1267,16 +1305,16 @@ body.showdet .per{display:block!important}
     });
   }
   function renderAlert(){
-    var b = $('alertBtn'), n = $('alertNote');
     var supported = 'Notification' in window, perm = supported ? Notification.permission : 'unsupported';
-    var on = !!S.tAlert && perm === 'granted';
-    b.classList.toggle('on', on);
-    b.textContent = on ? '🔔 실거래 알림 켜짐 (눌러서 끄기)' : '🔔 내 후보 단지 실거래 알림 켜기';
-    var cnt = mineKeys().length;
-    if(!supported) n.textContent = '이 브라우저는 알림을 지원하지 않습니다. 대신 앱을 열면 📊 결과 탭에 새 실거래 개수가 표시되고 단지에 NEW가 붙습니다.';
-    else if(perm === 'denied') n.textContent = '알림이 차단돼 있습니다. 폰 설정 → 앱(또는 브라우저) → 알림에서 이 사이트 알림을 허용해 주세요.';
-    else if(on) n.textContent = '후보 단지 ' + cnt + '곳(면적별)에 새 실거래가 신고되면 알려드려요. 데이터는 매주 월요일 아침에 갱신됩니다. 안드로이드에서 앱으로 설치하면 앱을 안 열어도 알림이 올 수 있지만, 확인 시점은 폰이 정해서 하루 이상 늦을 수 있어요. 앱을 열면 바로 확인합니다.';
-    else n.textContent = '후보 단지 ' + cnt + '곳에 새 실거래가 신고되면 알림을 보냅니다. 후보 단지를 추가·삭제하면 알림 대상도 같이 바뀌어요.';
+    var on = !!S.tAlert && perm === 'granted', cnt = mineKeys().length, msg;
+    Array.prototype.forEach.call(document.querySelectorAll('.tsw'), function(b){
+      b.setAttribute('aria-checked', on); b.querySelector('em').textContent = on ? 'ON' : 'OFF';
+    });
+    if(!supported) msg = '이 브라우저는 알림을 지원하지 않습니다. 대신 앱을 열면 📊 결과 탭에 새 실거래 개수가 표시되고 단지에 NEW가 붙습니다.';
+    else if(perm === 'denied') msg = '알림이 차단돼 있어요. 폰 설정 → 앱(또는 브라우저) → 알림에서 이 사이트 알림을 허용한 뒤 다시 켜주세요.';
+    else if(on) msg = '후보 단지 ' + cnt + '곳(면적별)을 지켜보는 중이에요. 데이터는 매주 월요일 아침 갱신되고, 앱을 열면 바로 확인해요. 안드로이드에 앱으로 설치했다면 앱을 안 열어도 폰이 하루 한 번쯤 확인해서 알려줘요(시점은 폰이 정해서 늦을 수 있어요).';
+    else msg = '켜면 후보 단지 ' + cnt + '곳에 새 실거래가 신고될 때 알림이 와요. 후보를 추가·삭제하면 대상도 같이 바뀌어요.';
+    Array.prototype.forEach.call(document.querySelectorAll('.alertNoteT'), function(n){ n.textContent = msg; });
   }
   function registerBg(){
     if(!navigator.serviceWorker) return;
@@ -1292,22 +1330,24 @@ body.showdet .per{display:block!important}
     if(!navigator.serviceWorker) return;
     navigator.serviceWorker.ready.then(function(reg){ if(reg.periodicSync){ reg.periodicSync.unregister('trade-check').catch(function(){}); } }).catch(function(){});
   }
-  $('alertBtn').addEventListener('click', function(){
+  document.addEventListener('click', function(e){
+    if(!e.target.closest('.tsw')) return;
     if(!('Notification' in window)){ toast('이 브라우저는 알림을 지원하지 않습니다'); return; }
-    if(S.tAlert && Notification.permission === 'granted'){ S.tAlert = false; persist(); unregisterBg(); syncAlert(); renderAlert(); toast('실거래 알림을 껐습니다'); return; }
+    if(S.tAlert && Notification.permission === 'granted'){ S.tAlert = false; persist(); unregisterBg(); syncAlert(); renderAlert(); toast('실거래 발생 알림 OFF'); return; }
     Notification.requestPermission().then(function(p){
       if(p !== 'granted'){ renderAlert(); toast('알림이 허용되지 않았습니다'); return; }
       S.tAlert = true; persist();
       if(SEENT === null) markSeenT();
       syncAlert(); registerBg(); renderAlert();
-      notify('실거래 알림이 켜졌어요', '후보 단지에 새 실거래가 신고되면 이렇게 알려드릴게요.');
+      notify('실거래 발생 알림 ON', '후보 단지에 새 실거래가 신고되면 이렇게 알려드릴게요.');
+      toast('실거래 발생 알림 ON');
     });
   });
 
   function showInfo(msg){ $('dataInfo').textContent = msg; }
   syncControls(); renderMarks(); refresh(); renderEditor(); renderSlots(); renderAlert(); renderAlertQ();
   if(S.tAlert) registerBg();
-  if(S.qAlert) registerBgQ();
+  if(S.qAlert){ S.qAlert = false; persist(); unregisterBgQ(); syncAlertQ(); }
   if(fromLink) toast('개인 설정을 불러왔습니다');
   showInfo('실거래 데이터 불러오는 중…');
   if('serviceWorker' in navigator && location.protocol === 'https:'){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
