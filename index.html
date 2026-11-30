@@ -381,6 +381,7 @@ body.showdet .per{display:block!important}
     <button type="button" data-go="apt" aria-pressed="true"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></i>결과<b class="tbadge" id="tBadge" hidden></b></button>
     <button type="button" data-go="q" aria-pressed="false"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></i>아파트 찾기<b class="tbadge" id="qBadge" hidden></b></button>
     <button type="button" data-go="mg" aria-pressed="false"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></i>단지·저장</button>
+    <button type="button" data-go="ai" aria-pressed="false"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg></i>AI 상담</button>
   </nav>
 
   <div class="grid">
@@ -625,6 +626,43 @@ body.showdet .per{display:block!important}
           <button type="button" id="resetAll">전부 초기화</button>
           <input type="file" id="importFile" accept="application/json,.json" hidden>
         </div>
+      </section>
+
+      <section class="card aicard" data-tab="ai" style="margin-top:0" aria-label="AI 상담">
+        <div class="aihead"><b>AI 상담</b><span class="aikst" id="aiKeyState">키 없음</span></div>
+        <p class="fine" style="margin:6px 0 0">단톡방 대화·캡처를 올리고 질문하면, 그 내용에 <b>내 자금·후보 단지·실거래</b>를 합쳐서 답해줘요. 올린 자료와 키는 이 폰에만 저장돼요.</p>
+        <details class="aiset" id="aiSet">
+          <summary>설정 · Gemini API 키</summary>
+          <p class="fine">구글 AI Studio(<b>aistudio.google.com/apikey</b>)에서 무료 키를 받아 붙여 넣어 주세요. 유튜브 요약기에 쓰던 키를 그대로 써도 돼요.</p>
+          <div class="airow"><input type="password" id="aiKey" placeholder="API 키 붙여 넣기" autocomplete="off" spellcheck="false"><button type="button" id="aiKeySave">저장</button></div>
+          <label class="aichk"><input type="checkbox" id="aiAnon"> 보낼 때 대화한 사람 이름을 '참여자1, 2…'로 가리기 <small>(답에는 다시 원래 이름으로 보여요)</small></label>
+          <button type="button" class="ailink" id="aiKeyDel">저장된 키 지우기</button>
+        </details>
+      </section>
+
+      <section class="card aicard" data-tab="ai" style="margin-top:16px" aria-label="자료">
+        <div class="aihead"><b>자료</b><span class="aisum" id="aiSrcSum"></span></div>
+        <button type="button" class="aipick" id="aiPick">＋ 카톡 대화 파일·캡처 사진 올리기</button>
+        <input type="file" id="aiFile" accept=".txt,.csv,text/plain,text/csv,image/*" multiple hidden>
+        <p class="fine aitip">카톡 대화 파일 받기: 채팅방 오른쪽 위 ☰ → ⚙ 설정 → <b>대화 내용 내보내기</b> → 텍스트만 보내기 → 파일로 저장한 뒤 여기서 고르기</p>
+        <p class="fine" id="aiSrcNote" style="color:var(--accent)"></p>
+        <ul class="aisrc" id="aiSrc"></ul>
+      </section>
+
+      <section class="card aicard" data-tab="ai" style="margin-top:16px" aria-label="질문">
+        <div class="aihead"><b>질문하기</b><button type="button" class="ailink" id="aiClear">대화 지우기</button></div>
+        <div class="aiuse" id="aiUse"><span>같이 볼 자료</span>
+          <button type="button" data-o="useChat">단톡 자료</button><button type="button" data-o="useMe">내 자금</button><button type="button" data-o="useCand">후보 단지</button><button type="button" data-o="useTrade">실거래</button></div>
+        <div class="aiex" id="aiEx">
+          <button type="button">단톡에서 요즘 많이 언급된 단지랑 분위기 정리해줘</button>
+          <button type="button">내 돈으로 살 수 있는 후보 중에 단톡 평이 좋은 곳은?</button>
+          <button type="button">단톡에서 나온 급매·호가 얘기를 실거래랑 비교해줘</button>
+          <button type="button">지금 갈아타기 해야 할지, 기다려야 할지 선택지별로 정리해줘</button>
+        </div>
+        <div class="ailog" id="aiLog"></div>
+        <textarea id="aiQ" rows="3" placeholder="예) 평촌 84 요즘 호가 얘기 뭐 나왔어? 나는 언제쯤 살 수 있어?"></textarea>
+        <button type="button" class="aisend" id="aiSend">보내기</button>
+        <p class="fine" style="margin-top:8px">질문할 때 고른 자료가 구글 Gemini로 전송돼요. AI 답은 틀릴 수 있으니 숫자는 실거래 탭에서 한 번 더 확인하세요.</p>
       </section>
 
       <p class="fine" data-tab="apt">계산식. 쓸 수 있는 돈 = 지금 집 매도가 − 전세보증금 − 기존 대출 상환 − 중개비·양도세 + 별도 보유 자금 + 배우자·파트너 자금 + 저축. 필요한 현금 = 단지 가격 × (1 + 부대비용률) − 주담대 − 신규 신용대출. 주담대는 단지 가격 15억 미만과 이상 구간을 따로 입력하며, 시세가 오르다 15억에 닿으면 자동으로 아래 구간으로 넘어갑니다. 저축은 첫 1년은 입력한 금액, 그 뒤로는 해마다 저축액 연 상승률만큼 늘거나 줄어듭니다. 월 상환은 주담대 30년 원리금균등, 신용대출은 이자만 내는 것으로 계산합니다. 대출 한도(DSR 등)와 지역별 규제는 은행·시점마다 달라 이 계산기에 넣지 않았으니 실행 전에 따로 확인하세요.</p>
@@ -1534,8 +1572,8 @@ body.showdet .per{display:block!important}
   window.addEventListener('scroll', function(){ var cur = document.body.getAttribute('data-cur'); if(cur) SCROLL[cur] = window.scrollY; }, {passive:true});
   window.addEventListener('pagehide', function(){ try{ sessionStorage.setItem(KEY + '-scroll', JSON.stringify(SCROLL)); }catch(err){} });
   var lastTab = 'me'; try{ lastTab = localStorage.getItem(KEY + '-tab') || (CANDS.length ? 'apt' : 'me'); }catch(err){}
-  var mt = /[?&]tab=(me|apt|q|mg)\b/.exec(location.search); if(mt) lastTab = mt[1];
-  setTab(['me','apt','q','mg'].indexOf(lastTab) >= 0 ? lastTab : 'apt');
+  var mt = /[?&]tab=(me|apt|q|mg|ai)\b/.exec(location.search); if(mt) lastTab = mt[1];
+  setTab(['me','apt','q','mg','ai'].indexOf(lastTab) >= 0 ? lastTab : 'apt');
   $('detTog').addEventListener('click', function(){
     var on = !document.body.classList.contains('showdet');
     document.body.classList.toggle('showdet', on);
@@ -2026,6 +2064,326 @@ body.showdet .per{display:block!important}
   if(S.qAlert){ S.qAlert = false; persist(); unregisterBgQ(); syncAlertQ(); }
   if(fromLink) toast('개인 설정을 불러왔습니다');
   showInfo('실거래 데이터 불러오는 중…');
+  /* ===== AI 상담: 단톡방 자료 + 내 자금 + 후보 + 실거래를 모아 Gemini에 질문 ===== */
+  (function(){
+    var AK = KEY + '-gkey', AM = KEY + '-gmodel', AO = KEY + '-aiopt', AH = KEY + '-aihist';
+    var SRC = [], HIST = [], busy = false, NAMEMAP = {};
+    var OPT = {anon: true, useChat: true, useMe: true, useCand: true, useTrade: true};
+    try{ Object.assign(OPT, JSON.parse(localStorage.getItem(AO) || '{}')); }catch(e){}
+    try{ HIST = JSON.parse(localStorage.getItem(AH) || '[]') || []; }catch(e){ HIST = []; }
+    function gkey(){ try{ return localStorage.getItem(AK) || ''; }catch(e){ return ''; } }
+    function gmodel(){ try{ return localStorage.getItem(AM) || ''; }catch(e){ return ''; } }
+    function saveOpt(){ try{ localStorage.setItem(AO, JSON.stringify(OPT)); }catch(e){} }
+    function saveHist(){ try{ localStorage.setItem(AH, JSON.stringify(HIST.slice(-20))); }catch(e){} }
+
+    /* --- IndexedDB: 자료는 이 폰에만 --- */
+    var dbp = null;
+    function db(){
+      if(dbp) return dbp;
+      dbp = new Promise(function(res, rej){
+        if(!window.indexedDB) return rej(new Error('no idb'));
+        var r = indexedDB.open('galatagi-ai', 1);
+        r.onupgradeneeded = function(){ r.result.createObjectStore('src', {keyPath: 'id'}); };
+        r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); };
+      });
+      return dbp;
+    }
+    function tx(mode, fn){ return db().then(function(d){ return new Promise(function(res, rej){ var t = d.transaction('src', mode), st = t.objectStore('src'), out = fn(st); t.oncomplete = function(){ res(out && out.result !== undefined ? out.result : out); }; t.onerror = function(){ rej(t.error); }; }); }); }
+    function loadSrc(){ return tx('readonly', function(st){ return st.getAll(); }).then(function(a){ SRC = (a || []).sort(function(x, y){ return x.added - y.added; }); renderSrc(); }).catch(function(){ SRC = []; renderSrc(); }); }
+    function putSrc(o){ return tx('readwrite', function(st){ st.put(o); }); }
+    function delSrc(id){ return tx('readwrite', function(st){ st['delete'](id); }); }
+
+    /* --- 카톡 내보내기 파싱 (안드로이드·아이폰·PC·맥 CSV) --- */
+    function hh(ap, h){ h = +h; if(ap === '오후' && h < 12) h += 12; if(ap === '오전' && h === 12) h = 0; return String(h).padStart(2, '0'); }
+    function p2(x){ return String(x).padStart(2, '0'); }
+    function parseChat(txt){
+      var lines = txt.replace(/\r/g, '').split('\n'), out = [], day = '', last = null, m;
+      var rA = /^(\d{4})년 (\d{1,2})월 (\d{1,2})일 (오전|오후) (\d{1,2}):(\d{2}),\s(.+?) : (.*)$/;
+      var rB = /^(\d{4})\. ?(\d{1,2})\. ?(\d{1,2})\.? (오전|오후) (\d{1,2}):(\d{2}),\s(.+?) : (.*)$/;
+      var rDay = /^-{3,}\s*(\d{4})년 (\d{1,2})월 (\d{1,2})일.*-{3,}\s*$/;
+      var rPC = /^\[(.+?)\] \[(오전|오후) (\d{1,2}):(\d{2})\] (.*)$/;
+      var rCSV = /^"?(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(?::\d{2})?"?,"?(.*?)"?,"?(.*?)"?$/;
+      lines.forEach(function(L){
+        if((m = rA.exec(L)) || (m = rB.exec(L))){ last = {d: m[1] + '-' + p2(m[2]) + '-' + p2(m[3]) + ' ' + hh(m[4], m[5]) + ':' + m[6], n: m[7].trim(), t: m[8]}; out.push(last); return; }
+        if((m = rDay.exec(L))){ day = m[1] + '-' + p2(m[2]) + '-' + p2(m[3]); last = null; return; }
+        if((m = rPC.exec(L))){ last = {d: (day || '') + ' ' + hh(m[2], m[3]) + ':' + m[4], n: m[1].trim(), t: m[5]}; out.push(last); return; }
+        if((m = rCSV.exec(L)) && !/^Date,/i.test(L)){ last = {d: m[1] + '-' + m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5], n: m[6].trim(), t: m[7]}; out.push(last); return; }
+        if(/^\d{4}년 \d{1,2}월 \d{1,2}일 (오전|오후) \d{1,2}:\d{2}$/.test(L) || /^\d{4}\. ?\d{1,2}\. ?\d{1,2}\.? (오전|오후) \d{1,2}:\d{2}$/.test(L)){ last = null; return; }
+        if(last && L.trim()) last.t += '\n' + L;
+      });
+      return out.filter(function(x){ return x.t && !/^(사진|동영상|이모티콘|삭제된 메시지입니다\.?)$/.test(x.t.trim()); });
+    }
+
+    /* --- 사진: 줄여서 저장 --- */
+    function shrink(file){
+      return new Promise(function(res, rej){
+        var fr = new FileReader();
+        fr.onload = function(){
+          var im = new Image();
+          im.onload = function(){
+            var max = 1400, w = im.width, h = im.height, k = Math.min(1, max / Math.max(w, h));
+            var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+            cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+            res(cv.toDataURL('image/jpeg', 0.82).split(',')[1]);
+          };
+          im.onerror = function(){ rej(new Error('img')); };
+          im.src = fr.result;
+        };
+        fr.onerror = function(){ rej(fr.error); };
+        fr.readAsDataURL(file);
+      });
+    }
+    function readText(file){
+      return new Promise(function(res, rej){ var fr = new FileReader(); fr.onload = function(){ res(fr.result); }; fr.onerror = function(){ rej(fr.error); }; fr.readAsText(file, 'utf-8'); });
+    }
+    function addFiles(files){
+      var list = Array.prototype.slice.call(files || []); if(!list.length) return;
+      aiNote('자료 읽는 중…');
+      var jobs = list.map(function(f){
+        var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        if(/^image\//.test(f.type)){
+          return shrink(f).then(function(b64){ return putSrc({id: id, name: f.name, kind: 'img', added: Date.now(), b64: b64, ocr: ''}); });
+        }
+        return readText(f).then(function(t){
+          var msgs = parseChat(t);
+          if(msgs.length >= 3) return putSrc({id: id, name: f.name, kind: 'chat', added: Date.now(), msgs: msgs});
+          return putSrc({id: id, name: f.name, kind: 'text', added: Date.now(), text: t.slice(0, 400000)});
+        });
+      });
+      Promise.all(jobs.map(function(j){ return j.catch(function(){ return null; }); })).then(function(){
+        return loadSrc();
+      }).then(function(){ aiNote(''); toast('자료 ' + list.length + '개 추가'); ocrPending(); });
+    }
+
+    /* --- 화면 --- */
+    function aiNote(t){ var n = $('aiSrcNote'); if(n) n.textContent = t; }
+    function renderSrc(){
+      var ul = $('aiSrc'); if(!ul) return;
+      if(!SRC.length){ ul.innerHTML = '<li class="aiempty">아직 자료가 없어요. 카톡 대화 내보내기 파일(.txt)이나 캡처 사진을 올려 주세요.</li>'; }
+      else ul.innerHTML = SRC.map(function(s){
+        var info;
+        if(s.kind === 'chat'){ var a = s.msgs[0] ? s.msgs[0].d.slice(0, 10) : '', b = s.msgs.length ? s.msgs[s.msgs.length - 1].d.slice(0, 10) : ''; info = '대화 ' + s.msgs.length.toLocaleString('ko-KR') + '개 · ' + a.replace(/-/g, '.') + ' ~ ' + b.replace(/-/g, '.'); }
+        else if(s.kind === 'img') info = '사진' + (s.ocr ? ' · 글자 읽음' : ' · 글자 읽기 전');
+        else info = '글 ' + Math.round(s.text.length / 1000) + '천 자';
+        return '<li><span class="nm"><b>' + esc(s.name) + '</b><small>' + esc(info) + '</small></span><button type="button" data-aidel="' + esc(s.id) + '">삭제</button></li>';
+      }).join('');
+      var tot = 0; SRC.forEach(function(s){ if(s.kind === 'chat') tot += s.msgs.length; });
+      $('aiSrcSum').textContent = SRC.length ? '자료 ' + SRC.length + '개 · 대화 ' + tot.toLocaleString('ko-KR') + '개' : '';
+    }
+    function renderKey(){
+      var k = gkey();
+      $('aiKeyState').textContent = k ? '연결됨 · ' + (gmodel() || '모델 자동') : '키 없음';
+      $('aiKeyState').className = 'aikst' + (k ? ' on' : '');
+      $('aiKey').value = k ? '••••••••' + k.slice(-4) : '';
+      $('aiAnon').checked = !!OPT.anon;
+      ['useChat', 'useMe', 'useCand', 'useTrade'].forEach(function(o){ var b = document.querySelector('#aiUse [data-o="' + o + '"]'); if(b) b.setAttribute('aria-pressed', !!OPT[o]); });
+    }
+    function md(t){
+      var h = esc(t);
+      h = h.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+      return h.split('\n').map(function(L){
+        if(/^#{1,4}\s/.test(L)) return '<p class="aih">' + L.replace(/^#{1,4}\s/, '') + '</p>';
+        if(/^\s*[-*•]\s/.test(L)) return '<p class="aili">' + L.replace(/^\s*[-*•]\s/, '') + '</p>';
+        if(/^\s*\d+\.\s/.test(L)) return '<p class="aili n">' + L.trim() + '</p>';
+        return L.trim() ? '<p>' + L + '</p>' : '';
+      }).join('');
+    }
+    function renderLog(){
+      var box = $('aiLog'); if(!box) return;
+      if(!HIST.length){ box.innerHTML = ''; return; }
+      box.innerHTML = HIST.map(function(h){
+        return '<div class="aiq">' + esc(h.q) + '</div><div class="aia">' + (h.err ? '<p class="aierr">' + esc(h.a) + '</p>' : md(h.a)) + (h.used ? '<small class="aiused">' + esc(h.used) + '</small>' : '') + '</div>';
+      }).join('');
+    }
+
+    /* --- 질문에 맞는 대화 고르기 --- */
+    var STOP = '그리고 근데 그럼 이거 저거 그거 요즘 지금 정도 어떻게 어떤 무슨 해줘 알려줘 정리해줘 있어 있나 없어 뭐야 뭐가 관련 대해 대한 이번 그냥 진짜 혹시 너무 많이 얼마 얼마나 사람 사람들 단톡 단톡방 대화 내용'.split(' ');
+    function toks(s){
+      var w = (s.match(/[가-힣A-Za-z0-9]{2,}/g) || []).map(function(x){ return x.replace(/(은|는|이|가|을|를|에|에서|의|도|로|으로|랑|이랑|하고|까지|부터|보다|요)$/, ''); });
+      return w.filter(function(x){ return x.length >= 2 && STOP.indexOf(x) < 0; });
+    }
+    function allMsgs(){ var a = []; SRC.forEach(function(s){ if(s.kind === 'chat') s.msgs.forEach(function(m){ a.push(m); }); else if(s.kind === 'text') a.push({d: '', n: s.name, t: s.text}); else if(s.kind === 'img' && s.ocr) a.push({d: '', n: '사진 ' + s.name, t: s.ocr}); }); return a; }
+    function pickChat(q, extra, budget){
+      var a = allMsgs(); if(!a.length) return {list: [], n: 0};
+      var size = a.reduce(function(t, m){ return t + m.t.length + 24; }, 0);
+      if(size <= budget) return {list: a, n: a.length, all: true};
+      var T = toks(q + ' ' + extra); if(!T.length) T = toks(q);
+      var W = 12, chunks = [];
+      for(var i = 0; i < a.length; i += W){
+        var seg = a.slice(i, i + W), txt = seg.map(function(m){ return m.t; }).join(' '), sc = 0;
+        T.forEach(function(t){ var k = txt.split(t).length - 1; if(k) sc += 1 + Math.log(1 + k); });
+        chunks.push({i: i, seg: seg, sc: sc + i / a.length * 0.6, len: txt.length + seg.length * 24});
+      }
+      var ranked = chunks.slice().sort(function(x, y){ return y.sc - x.sc; }), used = 0, keep = [];
+      ranked.forEach(function(c){ if(used + c.len <= budget && (c.sc > 0.6 || keep.length < 3)){ keep.push(c); used += c.len; } });
+      if(used < budget * 0.5){ for(var j = chunks.length - 1; j >= 0 && used < budget * 0.8; j--){ if(keep.indexOf(chunks[j]) < 0){ keep.push(chunks[j]); used += chunks[j].len; } } }
+      keep.sort(function(x, y){ return x.i - y.i; });
+      var list = []; keep.forEach(function(c){ list = list.concat(c.seg); });
+      return {list: list, n: list.length};
+    }
+    function anonymize(list){
+      NAMEMAP = {}; var rev = {}, k = 0;
+      list.forEach(function(m){ if(m.n && !rev[m.n] && !/^사진 /.test(m.n)){ k++; rev[m.n] = '참여자' + k; NAMEMAP['참여자' + k] = m.n; } });
+      var names = Object.keys(rev).filter(function(n){ return n.length >= 2; }).sort(function(x, y){ return y.length - x.length; });
+      return list.map(function(m){
+        var t = m.t; names.forEach(function(n){ if(t.indexOf(n) >= 0) t = t.split(n).join(rev[n]); });
+        return {d: m.d, n: rev[m.n] || m.n, t: t};
+      });
+    }
+
+    /* --- 앱 정보 정리 --- */
+    function r1(v){ return v == null ? '-' : eok(v); }
+    function ctxMe(){
+      var F = fund(0), L = [];
+      L.push('상황: ' + (S.mode === 'first' ? '집 없음, 첫 매수' + (S.lifeFirst === false ? '(생애최초 아님)' : '(생애최초)') : '집 있음, 팔고 갈아타기'));
+      L.push('지금 쓸 수 있는 돈: ' + r1(F) + ' / 1년 뒤 ' + r1(fund(12)) + ' / 2년 뒤 ' + r1(fund(24)) + ' / 4년 뒤 ' + r1(fund(48)));
+      L.push('주담대 한도: 15억 미만 ' + r1(S.mortA) + ', 15억 이상 ' + r1(S.mortB) + (S.mode === 'first' ? ', LTV ' + curLtv() + '%' : '') + ' · 주담대 금리 ' + S.rateM + '% · 신규 신용대출 ' + r1(S.newcredit) + '(금리 ' + S.rateC + '%)');
+      L.push('부대비용률(취득세·중개비 등): ' + S.fee + '% · 연 저축 ' + r1(S.save) + ' · 집값 연 상승 가정 ' + (S.gT || 0) + '%');
+      return L.join('\n');
+    }
+    function ctxCand(){
+      var F = fund(0);
+      if(!C.length) return '(후보 단지 없음)';
+      return C.map(function(c){
+        var need = req(c, 0), m = monthsTo(c), cx = c.k ? BYKEY[c.k] : null, t = cx && cx.s[c.size];
+        var tr = t && t.r ? t.r.slice(-5).map(function(d){ return d[0] + ' ' + eok(d[1]) + ' ' + d[2] + '층' + (d[3] ? '(직거래)' : ''); }).join(', ') : '';
+        return '- ' + c.name + ' ' + c.size + '㎡ [' + c.area + ']' + (cx ? ' ' + cx.umd + ' ' + (cx.build || '') + '년' : '') + ': 시세 ' + r1(mid(c)) + ', 필요한 현금 ' + r1(need) + ', ' + (F >= need ? '지금 가능' : r1(need - F) + ' 부족, 가능 시점 ' + (m == null ? '20년 내 어려움' : dateAfter(m))) + (tr ? ' · 최근 실거래: ' + tr : '');
+      }).join('\n');
+    }
+    function ctxTrade(q){
+      if(!DATA || !DATA.complexes) return '';
+      var nq = q.replace(/\s/g, ''), R = DATA.regions || {}, F = fund(0), hit = [], areas = [];
+      DATA.complexes.forEach(function(c){ var nm = c.name.replace(/\s/g, ''); if(nm.length >= 3 && nq.indexOf(nm) >= 0) hit.push(c); });
+      var seenA = {};
+      DATA.complexes.forEach(function(c){
+        var d = c.umd.replace(/\d+가$/, ''), d2 = d.replace(/동$/, ''), g = String(R[c.gu] || ''), g2 = g.split(' ').pop();
+        [[d, 'umd'], [d2, 'umd'], [g2, 'gu']].forEach(function(p){ if(p[0].length >= 2 && nq.indexOf(p[0]) >= 0 && !seenA[p[1] + p[0]]){ seenA[p[1] + p[0]] = 1; areas.push(p); } });
+      });
+      var L = [];
+      hit.slice(0, 12).forEach(function(c){
+        L.push('- ' + c.name + ' (' + (R[c.gu] || '') + ' ' + c.umd + ', ' + (c.build || '') + '년): ' + Object.keys(c.s).map(function(z){ var t = c.s[z]; return z + '㎡ 중앙값 ' + eok(t.med) + '(' + t.n + '건' + (t.last ? ', 최근 ' + t.last[0] + ' ' + eok(t.last[1]) : '') + ')'; }).join(' / '));
+      });
+      if(areas.length){
+        var pool = DATA.complexes.filter(function(c){ var g2 = String(R[c.gu] || '').split(' ').pop(); return areas.some(function(p){ return p[1] === 'gu' ? g2 === p[0] : c.umd.indexOf(p[0]) === 0; }); });
+        var rows = [];
+        pool.forEach(function(c){ Object.keys(c.s).forEach(function(z){ var t = c.s[z]; rows.push({c: c, z: z, t: t, ok: needFor(t.med) <= F}); }); });
+        rows.sort(function(a, b){ return a.t.med - b.t.med; });
+        L.push('[질문에 나온 지역 실거래 시세 ' + rows.length + '개 중 일부 · 내 돈으로 지금 가능 여부 포함]');
+        rows.slice(0, 60).forEach(function(r){ L.push('- ' + r.c.name + ' ' + r.z + '㎡ (' + r.c.umd + ', ' + (r.c.build || '') + '년) 중앙값 ' + eok(r.t.med) + ' · ' + r.t.n + '건 · ' + (r.ok ? '지금 가능' : '부족')); });
+      }
+      return L.join('\n');
+    }
+
+    /* --- Gemini 호출 --- */
+    var API = 'https://generativelanguage.googleapis.com/v1beta/';
+    function pickModel(k){
+      return fetch(API + 'models?pageSize=200', {headers: {'x-goog-api-key': k}}).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw j; return j; }); }).then(function(j){
+        var ms = (j.models || []).filter(function(m){ return (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0; }).map(function(m){ return m.name.replace(/^models\//, ''); });
+        var good = ms.filter(function(n){ return /^gemini-[\d.]+-flash$/.test(n); });
+        good.sort(function(a, b){ return parseFloat(b.split('-')[1]) - parseFloat(a.split('-')[1]); });
+        var pick = good[0] || (ms.indexOf('gemini-flash-latest') >= 0 ? 'gemini-flash-latest' : ms.filter(function(n){ return /flash/.test(n) && !/lite|image|tts|live|audio|embed/.test(n); })[0]) || 'gemini-2.5-flash';
+        try{ localStorage.setItem(AM, pick); }catch(e){}
+        return pick;
+      });
+    }
+    function errMsg(e, st){
+      var m = (e && e.error && e.error.message) || (e && e.message) || '';
+      if(st === 429 || /quota|RESOURCE_EXHAUSTED/i.test(m)) return '무료 사용량을 다 썼어요. 1분쯤 뒤에 다시 해 보세요. (하루 한도를 넘었다면 내일 풀려요)';
+      if(st === 400 && /API key|API_KEY/i.test(m) || st === 403) return 'API 키가 맞지 않아요. 키를 다시 확인해 주세요.';
+      if(st === 404) return '고른 AI 모델을 찾지 못했어요. 키를 다시 저장하면 모델을 새로 골라요.';
+      if(!navigator.onLine) return '인터넷 연결을 확인해 주세요.';
+      return '답을 받지 못했어요. ' + (m ? '(' + m.slice(0, 120) + ')' : '잠시 후 다시 해 보세요.');
+    }
+    function callGemini(model, k, body){
+      return fetch(API + 'models/' + encodeURIComponent(model) + ':generateContent', {method: 'POST', headers: {'Content-Type': 'application/json', 'x-goog-api-key': k}, body: JSON.stringify(body)})
+        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok){ var er = new Error(errMsg(j, r.status)); er.st = r.status; throw er; } return j; }); })
+        .then(function(j){ var c = j.candidates && j.candidates[0]; var t = c && c.content && (c.content.parts || []).map(function(p){ return p.text || ''; }).join(''); if(!t) throw new Error(c && c.finishReason === 'SAFETY' ? '이 질문에는 AI가 답을 거절했어요. 표현을 바꿔 보세요.' : '빈 답이 왔어요. 다시 해 보세요.'); return t; });
+    }
+    function ensureModel(k){ var m = gmodel(); return m ? Promise.resolve(m) : pickModel(k).catch(function(){ return 'gemini-2.5-flash'; }); }
+    function ocrPending(){
+      var k = gkey(); if(!k) return;
+      var todo = SRC.filter(function(s){ return s.kind === 'img' && !s.ocr; }); if(!todo.length) return;
+      ensureModel(k).then(function(model){
+        var chain = Promise.resolve();
+        todo.forEach(function(s){
+          chain = chain.then(function(){
+            aiNote('사진 글자 읽는 중… (' + s.name + ')');
+            return callGemini(model, k, {contents: [{role: 'user', parts: [{inline_data: {mime_type: 'image/jpeg', data: s.b64}}, {text: '이 이미지(카톡 대화 캡처, 매물·시세 캡처 등)에 있는 글자를 빠짐없이 그대로 옮겨 적어줘. 대화라면 한 줄에 "이름: 내용" 형식으로, 날짜·시간이 보이면 같이 적어. 설명은 붙이지 마.'}]}], generationConfig: {temperature: 0}})
+              .then(function(t){ s.ocr = t.slice(0, 20000); return putSrc(s); }).catch(function(){});
+          });
+        });
+        return chain;
+      }).then(function(){ aiNote(''); renderSrc(); });
+    }
+    var SYS = '너는 한국 아파트 매수·갈아타기 결정을 돕는 상담 도우미야. 사용자가 준 자료만 근거로 한국어로 답해.\n' +
+      '자료 종류: [단톡방] 오픈카톡 대화(개인 의견·소문·호가일 수 있음), [실거래] 국토교통부 신고 데이터(사실), [내 상황]·[후보 단지] 사용자가 계산기에 넣은 값과 계산 결과.\n' +
+      '답하는 방법:\n1. 맨 위에 결론을 2~3줄로.\n2. 그 아래에 근거를 자료 종류별로 나눠서. 단톡방 내용은 (날짜, 이름)을 붙여 짧게 인용.\n3. 단톡방 말과 실거래 숫자가 다르면 분명히 짚어.\n4. 내 상황 숫자로 실제 살 수 있는지, 언제쯤인지, 얼마가 부족한지 계산해서 말해.\n5. 가능한 선택지가 여러 개면 2~4개로 비교하고, 각각 좋은 점과 위험을 적어.\n6. 자료에 없는 건 없다고 하고, 추측은 "추측"이라고 표시해.\n7. 금액은 "7억 3,000만"처럼 억·만 단위로.\n8. 마지막 줄에 짧게: 대출 한도는 은행에서 꼭 확인, 최종 판단은 본인 몫.\n' +
+      '너무 길게 쓰지 말고 폰 화면에서 읽기 좋게 짧은 문단과 목록으로.';
+    function ask(q){
+      q = (q || '').trim(); if(!q || busy) return;
+      var k = gkey();
+      if(!k){ toast('먼저 Gemini API 키를 넣어 주세요'); var d = $('aiSet'); if(d) d.open = true; $('aiKey').focus(); return; }
+      busy = true; $('aiSend').disabled = true; $('aiSend').textContent = '생각 중…';
+      var parts = [], used = [], ctx = '오늘: ' + new Date().toISOString().slice(0, 10) + (DATA && DATA.updated ? ' · 실거래 데이터 갱신 ' + DATA.updated : '') + '\n\n';
+      if(OPT.useMe){ ctx += '[내 상황]\n' + ctxMe() + '\n\n'; used.push('내 자금'); }
+      if(OPT.useCand){ ctx += '[후보 단지 · 실거래 기준]\n' + ctxCand() + '\n\n'; used.push('후보 ' + C.length + '곳'); }
+      if(OPT.useTrade){ var tq = ctxTrade(q); if(tq){ ctx += '[실거래 · 질문 관련]\n' + tq + '\n\n'; used.push('실거래 검색'); } }
+      var imgs = [];
+      if(OPT.useChat){
+        var extra = C.map(function(c){ return c.name; }).join(' ');
+        var pk = pickChat(q, extra, 220000), list = OPT.anon ? anonymize(pk.list) : (NAMEMAP = {}, pk.list);
+        if(list.length){
+          ctx += '[단톡방' + (pk.all ? ' · 전체' : ' · 질문과 관련된 부분 ' + list.length + '개') + ']\n' + list.map(function(m){ return (m.d ? m.d + ' ' : '') + m.n + ': ' + m.t; }).join('\n') + '\n\n';
+          used.push('단톡 대화 ' + list.length.toLocaleString('ko-KR') + '개');
+        }
+        imgs = SRC.filter(function(s){ return s.kind === 'img' && !s.ocr; }).slice(-6);
+        if(imgs.length) used.push('사진 ' + imgs.length + '장');
+      }
+      parts.push({text: ctx + '[질문]\n' + q});
+      imgs.forEach(function(s){ parts.push({inline_data: {mime_type: 'image/jpeg', data: s.b64}}); });
+      var contents = [];
+      HIST.filter(function(h){ return !h.err; }).slice(-4).forEach(function(h){ contents.push({role: 'user', parts: [{text: h.q}]}); contents.push({role: 'model', parts: [{text: h.a.slice(0, 4000)}]}); });
+      contents.push({role: 'user', parts: parts});
+      var rec = {q: q, a: '', used: '보낸 자료: ' + (used.join(' · ') || '없음'), at: Date.now()};
+      HIST.push(rec); renderLog(); $('aiQ').value = '';
+      var lg = $('aiLog'); if(lg && lg.lastElementChild) lg.lastElementChild.innerHTML = '<p class="aiwait">자료를 읽고 답을 만드는 중이에요… (10~40초)</p>';
+      ensureModel(k).then(function(model){
+        return callGemini(model, k, {systemInstruction: {parts: [{text: SYS}]}, contents: contents, generationConfig: {temperature: 0.4}});
+      }).then(function(t){
+        if(OPT.anon) Object.keys(NAMEMAP).sort(function(a, b){ return b.length - a.length; }).forEach(function(p){ t = t.split(p).join(NAMEMAP[p]); });
+        rec.a = t;
+      }).catch(function(e){ rec.a = e.message || '답을 받지 못했어요.'; rec.err = true; if(e.st === 404){ try{ localStorage.removeItem(AM); }catch(er){} } })
+        .then(function(){ busy = false; $('aiSend').disabled = false; $('aiSend').textContent = '보내기'; saveHist(); renderLog(); renderKey(); var l2 = $('aiLog'); if(l2 && l2.lastElementChild) l2.lastElementChild.scrollIntoView({block: 'start', behavior: 'smooth'}); });
+    }
+
+    /* --- 이벤트 --- */
+    $('aiFile').addEventListener('change', function(){ addFiles(this.files); this.value = ''; });
+    $('aiPick').addEventListener('click', function(){ $('aiFile').click(); });
+    $('aiSrc').addEventListener('click', function(e){
+      var b = e.target.closest('[data-aidel]'); if(!b) return;
+      var id = b.getAttribute('data-aidel'), s = SRC.filter(function(x){ return x.id === id; })[0];
+      if(!confirm('"' + (s ? s.name : '') + '" 자료를 지울까요?')) return;
+      delSrc(id).then(loadSrc);
+    });
+    $('aiKeySave').addEventListener('click', function(){
+      var v = $('aiKey').value.trim();
+      if(!v || /^•/.test(v)){ toast('키를 붙여 넣어 주세요'); return; }
+      $('aiKeySave').disabled = true; $('aiKeyState').textContent = '확인 중…';
+      pickModel(v).then(function(m){
+        try{ localStorage.setItem(AK, v); }catch(e){}
+        toast('연결됐어요 · ' + m); renderKey(); ocrPending();
+      }).catch(function(e){ $('aiKeyState').textContent = errMsg(e, e && e.error && e.error.code); }).then(function(){ $('aiKeySave').disabled = false; });
+    });
+    $('aiKeyDel').addEventListener('click', function(){ if(!confirm('이 폰에 저장된 API 키를 지울까요?')) return; try{ localStorage.removeItem(AK); localStorage.removeItem(AM); }catch(e){} renderKey(); });
+    $('aiKey').addEventListener('focus', function(){ if(/^•/.test(this.value)) this.value = ''; });
+    $('aiAnon').addEventListener('change', function(){ OPT.anon = this.checked; saveOpt(); });
+    $('aiUse').addEventListener('click', function(e){ var b = e.target.closest('[data-o]'); if(!b) return; var o = b.getAttribute('data-o'); OPT[o] = !OPT[o]; saveOpt(); renderKey(); });
+    $('aiEx').addEventListener('click', function(e){ var b = e.target.closest('button'); if(!b) return; $('aiQ').value = b.textContent; $('aiQ').focus(); });
+    $('aiSend').addEventListener('click', function(){ ask($('aiQ').value); });
+    $('aiQ').addEventListener('keydown', function(e){ if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); ask(this.value); } });
+    $('aiClear').addEventListener('click', function(){ if(!HIST.length || !confirm('주고받은 질문과 답을 지울까요? (올린 자료는 그대로예요)')) return; HIST = []; saveHist(); renderLog(); });
+    renderKey(); renderLog(); loadSrc();
+  })();
   if('serviceWorker' in navigator && location.protocol === 'https:'){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
   fetch('data/data.json', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(dj){
     DATA = dj; BYKEY = {}; (dj.complexes || []).forEach(function(c){ BYKEY[c.k] = c; });
@@ -2211,5 +2569,50 @@ body[data-cur="q"] .listings,body[data-cur="q"] .radar{margin-top:0!important}
   apply(cur());
 })();
 </script>
+<style>
+body[data-cur="ai"] [data-tab="ai"]{display:block!important}
+.tabs{grid-template-columns:repeat(5,1fr)!important}
+.aihead{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700}
+.aihead .aikst,.aihead .aisum{margin-left:auto;font-size:13px;font-weight:600;color:var(--muted)}
+.aikst.on{color:var(--accent)!important}
+.aihead .ailink{margin-left:auto}
+.ailink{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;padding:4px 0;cursor:pointer}
+.aiset{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.aiset summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--fg)}
+.airow{display:flex;gap:8px;margin:8px 0}
+.airow input{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 12px;font:inherit}
+.airow button,.aisend,.aipick{border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.airow button{padding:0 16px}
+.aichk{display:block;font-size:13px;line-height:1.5;margin:6px 0}
+.aichk small{color:var(--muted)}
+.aipick{width:100%;height:48px;margin-top:12px;background:var(--accent-soft);color:var(--accent)}
+.aitip{margin:8px 0 0}
+.aisrc{list-style:none;margin:8px 0 0;padding:0}
+.aisrc li{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.aisrc li .nm{flex:1;min-width:0}
+.aisrc li .nm b{display:block;font-size:14px;overflow-wrap:anywhere}
+.aisrc li .nm small{color:var(--muted);font-size:12px}
+.aisrc li button{border:0;background:var(--bg);color:var(--short);border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.aisrc li.aiempty{color:var(--muted);font-size:13px;display:block}
+.aiuse{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 8px}
+.aiuse span{font-size:12px;color:var(--muted);margin-right:2px}
+.aiuse button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.aiuse button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.aiex{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
+.aiex button{text-align:left;border:0;background:var(--bg);color:var(--fg);border-radius:12px;padding:10px 12px;font:inherit;font-size:13px;cursor:pointer}
+.ailog{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.aiq{align-self:flex-end;max-width:85%;background:var(--accent);color:#fff;border-radius:16px 16px 4px 16px;padding:10px 12px;font-size:14px;white-space:pre-wrap}
+.aia{align-self:stretch;background:var(--bg);border-radius:16px 16px 16px 4px;padding:12px 14px;font-size:14px;line-height:1.6}
+.aia p{margin:0 0 6px}
+.aia .aih{font-weight:700;margin-top:8px}
+.aia .aili{padding-left:14px;position:relative}
+.aia .aili:not(.n)::before{content:"·";position:absolute;left:4px;font-weight:700}
+.aia .aiused{display:block;color:var(--muted);font-size:11px;margin-top:6px}
+.aia .aierr{color:var(--short)}
+.aia .aiwait{color:var(--muted)}
+#aiQ{width:100%;box-sizing:border-box;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:12px;font:inherit;font-size:15px;resize:vertical}
+.aisend{width:100%;height:50px;margin-top:8px;font-size:16px}
+.aisend:disabled{opacity:.6}
+</style>
 </body>
 </html>
