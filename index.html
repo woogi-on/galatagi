@@ -215,6 +215,18 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
 .tsw[aria-checked="true"] i{background:var(--accent)}
 .tsw[aria-checked="true"] i::after{left:23px}
 .tsw[aria-checked="true"] em{color:var(--accent)}
+.installbar{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--accent-soft);font-size:13px}
+.installbar[hidden]{display:none}
+.installbar span{flex:1;min-width:0}
+.installbar button{border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-weight:700;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.installbar .x{background:none;color:var(--muted);padding:4px 6px;font-weight:400}
+.guide{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.guide[hidden]{display:none}
+.gbox{background:var(--surface);color:var(--fg);border-radius:14px;padding:18px 18px 14px;max-width:420px;width:100%;margin-bottom:env(safe-area-inset-bottom,0px)}
+.gbox h3{margin:0 0 10px;font-size:16px}
+.gbox ol{margin:0 0 14px;padding-left:20px;line-height:1.7;font-size:14px}
+.gbox ol b{font-weight:700}
+.gbox button{width:100%;border:0;border-radius:8px;background:var(--accent);color:#fff;font:inherit;font-weight:700;padding:10px;cursor:pointer}
 .slots .new{display:flex;gap:8px;margin:10px 0 4px}
 .slots .new input{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px}
 .slots .new button,.sl button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
@@ -288,6 +300,19 @@ body.showdet .per{display:block!important}
   <h1>갈아타기 계산기</h1>
   <p class="sub">지금 집을 팔고 다음 집으로 옮길 때, 모은 돈과 오른 시세에 따라 갈아탈 수 있는 단지가 어디까지인지 보여줍니다. 시간 슬라이더를 밀면 저축과 시세 상승이 쌓이면서 세로선이 오른쪽으로 이동합니다. 실거래가는 국토교통부 자료로 매주 자동 갱신됩니다.</p>
   <p class="note dinfo" id="dataInfo"></p>
+
+  <div class="installbar" id="installBar" hidden>
+    <span id="installMsg">📲 앱으로 설치하면 홈 화면에서 바로 열 수 있어요</span>
+    <button type="button" id="installBtn">앱 설치</button>
+    <button type="button" class="x" id="installX" aria-label="닫기">✕</button>
+  </div>
+  <div class="guide" id="guide" hidden role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="gbox">
+      <h3 id="guideTitle">홈 화면에 앱 추가하기</h3>
+      <ol id="guideSteps"></ol>
+      <button type="button" id="guideClose">알겠어요</button>
+    </div>
+  </div>
 
   <nav class="tabs" id="tabs" aria-label="화면 전환">
     <button type="button" data-go="me" aria-pressed="false"><i>🎚️</i>입력</button>
@@ -446,6 +471,7 @@ body.showdet .per{display:block!important}
         <h2 style="font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 6px;font-weight:600">내 설정</h2>
         <p class="fine" style="margin:0">입력한 숫자와 후보 단지는 이 브라우저에만 저장되고 어디에도 전송되지 않습니다. 다른 기기로 옮기려면 개인 링크나 설정 파일을 쓰세요. 개인 링크에는 지금 상태만, 설정 파일에는 저장 칸까지 모두 들어갑니다. 둘 다 내 숫자가 들어 있으니 남에게 보내지 마세요.</p>
         <div class="btns">
+          <button type="button" id="shareApp">📤 친구에게 앱 공유</button>
           <button type="button" id="copyLink">개인 링크 복사</button>
           <button type="button" id="exportBtn">설정 파일 저장</button>
           <button type="button" id="importBtn">설정 파일 불러오기</button>
@@ -459,6 +485,22 @@ body.showdet .per{display:block!important}
   </div>
 </div>
 
+<script>
+/* 카톡·네이버·인스타 등 앱 안 브라우저에서는 설치가 안 되므로 바깥 브라우저로 넘긴다 */
+(function(){
+  var ua = navigator.userAgent || '', url = location.href;
+  if(/KAKAOTALK/i.test(ua)){
+    location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+    return;
+  }
+  var inApp = /NAVER\(inapp|Instagram|FBAN|FBAV|FB_IAB|Line\/|DaumApps|everytimeApp|; wv\)/i.test(ua);
+  if(inApp && /Android/i.test(ua)){
+    location.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+    return;
+  }
+  if(inApp) window.__inAppIOS = true;
+})();
+</script>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
@@ -1342,6 +1384,51 @@ body.showdet .per{display:block!important}
       notify('실거래 발생 알림 ON', '후보 단지에 새 실거래가 신고되면 이렇게 알려드릴게요.');
       toast('실거래 발생 알림 ON');
     });
+  });
+
+  /* ===== 앱 설치·공유 ===== */
+  var UA = navigator.userAgent || '';
+  var isIOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(UA);
+  var isSamsung = /SamsungBrowser/i.test(UA);
+  var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  var deferredPrompt = null;
+  function dismissedRecently(){ try{ var t = +localStorage.getItem(KEY + '-installX') || 0; return Date.now() - t < 7 * 864e5; }catch(e){ return false; } }
+  function showBar(msg){ if(standalone || dismissedRecently()) return; if(msg) $('installMsg').textContent = msg; $('installBar').hidden = false; }
+  function guide(steps){ $('guideSteps').innerHTML = steps.map(function(x){ return '<li>' + x + '</li>'; }).join(''); $('guide').hidden = false; }
+  function manualSteps(){
+    if(window.__inAppIOS) return ['오른쪽 아래(또는 위) <b>⋯</b> 메뉴를 눌러요', '<b>Safari로 열기</b>를 눌러요', 'Safari에서 아래 <b>공유 버튼 □↑</b> → <b>홈 화면에 추가</b>'];
+    if(isIOS) return ['화면 아래 <b>공유 버튼 □↑</b>를 눌러요 (아이패드는 위쪽)', '목록을 내려서 <b>홈 화면에 추가</b>를 눌러요', '오른쪽 위 <b>추가</b>를 누르면 끝'];
+    if(isSamsung) return ['아래 <b>≡</b> 메뉴를 눌러요', '<b>현재 페이지 추가 → 홈 화면</b> (또는 앱스)', '<b>추가</b>를 누르면 끝'];
+    if(isAndroid) return ['오른쪽 위 <b>⋮</b> 메뉴를 눌러요', '<b>앱 설치</b> 또는 <b>홈 화면에 추가 → 설치</b>', '홈 화면에 <b>갈아타기</b> 아이콘이 생겨요'];
+    return ['주소창 오른쪽의 <b>설치 아이콘(⊕)</b>을 누르거나', '브라우저 메뉴에서 <b>앱 설치</b>를 눌러요'];
+  }
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault(); deferredPrompt = e;
+    showBar('📲 앱으로 설치하면 홈 화면에서 바로 열 수 있어요');
+  });
+  window.addEventListener('appinstalled', function(){ $('installBar').hidden = true; deferredPrompt = null; toast('설치됐어요! 홈 화면에서 갈아타기를 열어보세요'); });
+  $('installBtn').addEventListener('click', function(){
+    if(deferredPrompt){
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function(r){ if(r && r.outcome === 'accepted') $('installBar').hidden = true; deferredPrompt = null; }).catch(function(){});
+    }else guide(manualSteps());
+  });
+  $('installX').addEventListener('click', function(){ $('installBar').hidden = true; try{ localStorage.setItem(KEY + '-installX', Date.now()); }catch(e){} });
+  $('guideClose').addEventListener('click', function(){ $('guide').hidden = true; });
+  $('guide').addEventListener('click', function(e){ if(e.target === $('guide')) $('guide').hidden = true; });
+  /* 자동 설치 창을 못 띄우는 환경(아이폰, 인앱, 일부 안드로이드)은 1.5초 뒤 안내 바 */
+  if(!standalone) setTimeout(function(){
+    if(deferredPrompt) return;
+    if(isIOS || window.__inAppIOS) showBar(window.__inAppIOS ? '📲 Safari로 열어야 앱으로 설치할 수 있어요' : '📲 홈 화면에 추가하면 앱처럼 쓸 수 있어요');
+    else if(isAndroid) showBar('📲 앱으로 설치하면 홈 화면에서 바로 열 수 있어요');
+  }, 1500);
+  $('shareApp').addEventListener('click', function(){
+    var url = location.origin + location.pathname;  /* 개인 설정(#p=)은 절대 안 붙음 */
+    var text = '집 갈아타기 계산기: 지금 집 팔고 모은 돈·대출로 어느 단지까지 갈 수 있는지 보여주고, 국토부 실거래가로 매주 자동 갱신돼. 링크 열고 "앱 설치" 누르면 끝!';
+    if(navigator.share){ navigator.share({title: '갈아타기 계산기', text: text, url: url}).catch(function(){}); return; }
+    var all = text + '\n' + url;
+    (navigator.clipboard ? navigator.clipboard.writeText(all) : Promise.reject()).then(function(){ toast('공유 문구와 링크를 복사했어요. 카톡에 붙여넣으세요'); }, function(){ prompt('아래 내용을 복사해서 보내세요', all); });
   });
 
   function showInfo(msg){ $('dataInfo').textContent = msg; }
