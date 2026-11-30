@@ -10,11 +10,12 @@
   - 해제된 거래(cdealType=O)와 1층 이하 제외
   - 최근 6개월 거래로 계산, 3건 미만이면 최근 12개월 중 가장 최근 5건
   - 중앙값에서 15% 넘게 벗어난 거래는 이상치로 제외
+새 실거래 알림: 단지·면적별 최근 75일 거래 목록("r")을 넣어 앱이 새로 신고된 거래를 알아챔
 급매 의심: 최근 3개월 중개거래 중 같은 단지·면적의 최근 12개월 다른 거래 중앙값보다 10~35% 싼 거래
 3년 추이: 월별 중앙값을 data/history.json에 누적. 처음 한 번 --months 36으로 돌리면 3년치가 채워짐
 개인 정보는 다루지 않는다. 표준 라이브러리만 사용한다.
 """
-import argparse
+import argparse, re
 import datetime as dt
 import json
 import os
@@ -34,7 +35,8 @@ OUTLIER = 0.15
 HISTORY_KEEP = 60     # history.json에 남기는 최대 개월 수
 SPARK_MONTHS = 36     # 앱 그래프에 보내는 개월 수
 QUICK_DAYS = 92       # 급매 의심을 찾는 최근 기간
-QUICK_MIN, QUICK_MAX = 0.10, 0.35   # 기준가 대비 10~35% 싼 거래만 (그보다 싸면 특수거래로 보고 제외)
+QUICK_MIN, QUICK_MAX = 0.10, 0.35
+RECENT_LIST_DAYS = 75  # 앱의 '새 실거래 알림'용으로 최근 거래 목록을 넣는 기간(신고 기한 30일 + 여유)   # 기준가 대비 10~35% 싼 거래만 (그보다 싸면 특수거래로 보고 제외)
 
 
 def months(today, n):
@@ -54,6 +56,19 @@ def text(item, *names):
         if el is not None and el.text is not None:
             return el.text.strip()
     return ""
+
+
+def lot_of(sgg, umd, bon, bu, jibun):
+    """건축물대장 조회용 지번 [시군구코드, 법정동코드, 본번, 부번] (없으면 None)"""
+    if not (sgg and umd):
+        return None
+    if not bon and jibun:
+        m = re.match(r"\s*(?:산\s*)?(\d+)(?:-(\d+))?", jibun)
+        if m:
+            bon, bu = m.group(1), m.group(2) or "0"
+    if not bon or not bon.strip("0"):
+        return None
+    return [sgg.zfill(5), umd.zfill(5), bon.zfill(4), (bu or "0").zfill(4)]
 
 
 def parse(xml_bytes):
@@ -79,6 +94,7 @@ def parse(xml_bytes):
                 "build": int(text(it, "buildYear") or 0),
                 "cancel": text(it, "cdealType").upper() == "O",
                 "direct": "직거래" in text(it, "dealingGbn"),
+                "lot": lot_of(text(it, "sggCd"), text(it, "umdCd"), text(it, "bonbun"), text(it, "bubun"), text(it, "jibun")),
             })
         except (ValueError, TypeError):
             continue
@@ -147,12 +163,31 @@ def quick_deals(deals, today):
     return sorted(out, reverse=True)
 
 
+def growth(h, today):
+    """history(월별 [중앙값, 건수])로 연평균 상승률(%) 계산: 최근 6개월 vs 약 3년 전·5년 전 1년 구간"""
+    def avg(lo_m, hi_m):
+        keys = {f"{ym[:4]}-{ym[4:]}" for ym in months(today, hi_m)} - {f"{ym[:4]}-{ym[4:]}" for ym in months(today, lo_m)}
+        v = [h[k] for k in keys if k in h]
+        n = sum(x[1] for x in v)
+        return (sum(x[0] * x[1] for x in v) / n, n) if n else (None, 0)
+    now, nn = avg(0, 6)
+    if not now:
+        return None, None
+    out = []
+    for lo_m, hi_m, yrs in ((30, 42, 2.75), (48, 60, 4.25)):
+        old, no = avg(lo_m, hi_m)
+        out.append(round(((now / old) ** (1 / yrs) - 1) * 100, 1) if old and no >= 2 and nn >= 2 else None)
+    return out[0], out[1]
+
+
 def summarize(deals, today):
     cut12 = (today - dt.timedelta(days=MONTHS_BACK * 30.5)).isoformat()
     all12 = [d for d in deals if d["date"] >= cut12]
     if not all12:
         return None
     q = quick_deals(all12, today)
+    cut_r = (today - dt.timedelta(days=RECENT_LIST_DAYS)).isoformat()
+    recent = sorted([d for d in all12 if d["date"] >= cut_r], key=lambda d: (d["date"], d["price"]), reverse=True)
     deals = sorted([d for d in all12 if not d["direct"]] or all12, key=lambda d: d["date"], reverse=True)  # 시세엔 직거래 제외
     cut = (today - dt.timedelta(days=RECENT_MONTHS * 30.5)).isoformat()
     use = [d for d in deals if d["date"] >= cut]
@@ -163,11 +198,19 @@ def summarize(deals, today):
     kept = [d for d in use if abs(d["price"] - med) / med <= OUTLIER] or use
     med = statistics.median(d["price"] for d in kept)
     r = lambda v: round(v, 2)
+    # 1년 지표: 거래 수(취소·1층 제외, 직거래 포함)와 최고가(직거래 제외)
+    cut1y = (today - dt.timedelta(days=365)).isoformat()
+    y1 = [d for d in all12 if d["date"] >= cut1y]
+    y1x = [d for d in y1 if not d["direct"]] or y1
+    top = max(y1x, key=lambda d: d["price"]) if y1x else None
     return {
+        "n1": len(y1),
+        "x1": [top["date"], r(top["price"]), top["floor"]] if top else None,
         "lo": r(min(d["price"] for d in kept)), "hi": r(max(d["price"] for d in kept)), "med": r(med),
         "n": len(kept), "b": basis,
         "last": [kept[0]["date"], r(kept[0]["price"]), kept[0]["floor"]],
         "q": q,
+        "r": [[d["date"], round(d["price"], 2), d["floor"]] + ([1] if d["direct"] else []) for d in recent],
     }
 
 
@@ -206,6 +249,8 @@ def main():
             k = (d["seq"] if "-" in d["seq"] else f"{gu}-{d['seq']}") if d["seq"] else f"{gu}-{d['umd']}-{d['apt']}-{d['build']}"
             g = groups.setdefault(k, {"k": k, "gu": gu, "umd": d["umd"], "name": d["apt"], "build": d["build"], "_d": {}})
             g["_d"].setdefault(size, []).append(d)
+            if d.get("lot") and "j" not in g:
+                g["j"] = d["lot"]
         for g in groups.values():
             dd = g.pop("_d")
             g["s"] = {}
@@ -223,6 +268,9 @@ def main():
                 if not sm:
                     continue
                 sm["m"] = [[ym, *h[ym]] for ym in sorted(h)[-SPARK_MONTHS:]]
+                g3, g5 = growth(h, today)
+                if g3 is not None: sm["g3"] = g3
+                if g5 is not None: sm["g5"] = g5
                 g["s"][s] = sm
                 for q in sm["q"]:
                     quick.append([g["k"], s] + q)
