@@ -539,8 +539,22 @@ body.showdet .per{display:block!important}
             <option value="deals">거래 많은 순</option>
             <option value="recent">최근 거래 순</option>
             <option value="new">새 아파트 순</option>
+            <option value="hh">세대수 많은 순</option>
+            <option value="jr">전세가율 높은 순</option>
+            <option value="far">용적률 낮은 순</option>
           </select>
         </div>
+        <details class="fx" id="fxBox">
+          <summary>상세 필터 <span id="fxCnt"></span></summary>
+          <div class="fxrow"><span>가격</span><div class="fxprice"><input type="number" id="fPmin" inputmode="decimal" step="0.5" min="0" placeholder="최소"><em>억 ~</em><input type="number" id="fPmax" inputmode="decimal" step="0.5" min="0" placeholder="최대"><em>억</em></div></div>
+          <div class="fxrow"><span>세대수</span><div class="chips" data-fx="fHH" data-opts="0:전체|300:300+|500:500+|1000:1000+|2000:2000+"></div></div>
+          <div class="fxrow"><span>입주</span><div class="chips" data-fx="fAge" data-opts="all:전체|5:5년 이내|10:10년 이내|20:20년 이내|o20:20년 넘음|o30:30년 넘음"></div></div>
+          <div class="fxrow"><span>용적률</span><div class="chips" data-fx="fFar" data-opts="0:전체|180:180% 이하|200:200% 이하|250:250% 이하|300:300% 이하"></div></div>
+          <div class="fxrow"><span>건폐율</span><div class="chips" data-fx="fBcr" data-opts="0:전체|15:15% 이하|20:20% 이하|25:25% 이하|30:30% 이하"></div></div>
+          <div class="fxrow"><span>전세가율</span><div class="chips" data-fx="fJr" data-opts="0:전체|40:40%+|50:50%+|60:60%+|70:70%+"></div></div>
+          <p class="fine" id="fxNote" style="margin:6px 0 0"></p>
+          <button type="button" class="ailink" id="fxReset">필터 초기화</button>
+        </details>
         <p class="fine" id="fSum" style="margin:4px 0 6px"></p>
         <ul class="ql" id="fList"></ul>
         <button type="button" class="more-btn" id="fMore" hidden>더 보기</button>
@@ -741,7 +755,7 @@ body.showdet .per{display:block!important}
   var DEF = {house:'지금 집', sale:10, dep:5, credit:0, sellcost:0, buy:8, acq:0.2, acqYM:'2020-01', taxfree:true, leaseYM:'',
     extra:0, gf:0, gH:3, save:0.3, saveG:0,
     mortA:6, mortB:4, newcredit:0, fee:3.3, gT:3, reserve:0.5, rateM:4.5, rateC:4.5,
-    mode:'own', myDep:0, ltvF:70, ltvN:40, lifeFirst:true, firstTax:true, inc:'both', basis:'sise', area:'전체', grp:'tier', t:0, qSize:'all', qAfford:false, qMine:false, qAlert:false, tAlert:false, qRegion:'all', qText:'', fRegion:'seoul', fText:'', fSize:'all', fAfford:false, fSort:'price', calc:null};
+    mode:'own', myDep:0, ltvF:70, ltvN:40, lifeFirst:true, firstTax:true, inc:'both', basis:'sise', area:'전체', grp:'tier', t:0, qSize:'all', qAfford:false, qMine:false, qAlert:false, tAlert:false, qRegion:'all', qText:'', fRegion:'seoul', fText:'', fSize:'all', fAfford:false, fSort:'price', fPmin:'', fPmax:'', fHH:0, fAge:'all', fFar:0, fBcr:0, fJr:0, calc:null};
   var S = Object.assign({}, DEF);
   var CANDS = [];
   var LISTINGS = [];  /* 내가 넣은 매물: {rk, label, size, floor, price, memo, at} */   /* 후보 단지: {label, group, size, key | rule:{gu,umd,match,year}, hoga:[lo,hi], sOv, fb:[lo,hi]} */
@@ -1135,7 +1149,7 @@ body.showdet .per{display:block!important}
     if(sel.value !== S.fRegion){ S.fRegion = 'all'; sel.value = 'all'; }
     if(document.activeElement !== $('fText')) $('fText').value = S.fText || '';
     $('fSize').innerHTML = ['all'].concat(DATA.sizes || []).map(function(z){ return '<button type="button" data-z="' + z + '" aria-pressed="' + (S.fSize === z) + '">' + (z === 'all' ? '전체 면적' : z + '㎡') + '</button>'; }).join('');
-    $('fAfford').checked = !!S.fAfford; $('fSort').value = S.fSort || 'price';
+    $('fAfford').checked = !!S.fAfford; $('fSort').value = S.fSort || 'price'; renderFx();
     var F = fund(S.t), qt = norm(S.fText || ''), rows = [];
     DATA.complexes.forEach(function(c){
       if(!inRegion(c.gu, S.fRegion)) return;
@@ -1144,13 +1158,18 @@ body.showdet .per{display:block!important}
         if(S.fSize !== 'all' && sz !== S.fSize) return;
         var t = c.s[sz], p = t.med * Math.pow(1 + S.gT/100, S.t/12), need = needFor(p);
         if(S.fAfford && need > F) return;
-        rows.push({c:c, sz:sz, t:t, p:p, need:need});
+        var jr = t.js && t.med ? t.js / t.med * 100 : null;
+        if(!fxPass(c, p, jr)) return;
+        rows.push({c:c, sz:sz, t:t, p:p, need:need, jr:jr});
       });
     });
     var srt = {
       price: function(a, b){ return a.p - b.p; }, priceDesc: function(a, b){ return b.p - a.p; },
       deals: function(a, b){ return b.t.n - a.t.n; }, recent: function(a, b){ return (b.t.last[0] > a.t.last[0]) - (b.t.last[0] < a.t.last[0]); },
-      'new': function(a, b){ return (b.c.build || 0) - (a.c.build || 0); }
+      'new': function(a, b){ return (b.c.build || 0) - (a.c.build || 0); },
+      hh: function(a, b){ return (b.c.hh || 0) - (a.c.hh || 0); },
+      jr: function(a, b){ return (b.jr || 0) - (a.jr || 0); },
+      far: function(a, b){ return (a.c.far || 9999) - (b.c.far || 9999); }
     }[S.fSort] || function(a, b){ return a.p - b.p; };
     rows.sort(srt);
     var okN = rows.filter(function(r){ return r.need <= F; }).length;
@@ -1162,12 +1181,61 @@ body.showdet .per{display:block!important}
         '<div class="qp"><em style="color:var(--fg)">' + eok(r.p) + '</em>' +
           '<button type="button" data-fk="' + esc(c.k) + '" data-fs="' + r.sz + '"' + (has ? ' class="rm" data-rm="1"' : '') + '>' + (has ? '− 후보에서 빼기' : '+ 후보') + '</button></div>' +
         '<span class="qm">' + esc((R[c.gu] || '') + ' ' + c.umd) + (c.build ? ' · ' + c.build + '년' : '') + ' · ' + r.t.n + '건 · 최근 ' + esc(r.t.last[0].slice(2).replace(/-/g, '.')) + ' ' + eok(r.t.last[1]) + '<br>' +
+          fxTags(c, r) +
           '필요한 현금 ' + eok(r.need) + ' · ' + (gap <= 0 ? '<span class="ok">매수 가능</span>' : '<span class="no">' + eok(gap) + ' 부족</span>') + '</span></li>';
     }).join('');
     var rest = rows.length - Math.min(fLimit, rows.length);
     $('fMore').hidden = rest <= 0; $('fMore').textContent = '더 보기 (' + rest.toLocaleString('ko-KR') + '개 남음)';
   }
   function setF(k, v){ S[k] = v; fLimit = 50; persist(); renderFinder(); }
+  /* 상세 필터 (호갱노노식): 세대수·입주년차·용적률·건폐율·전세가율·가격 */
+  function ageOf(c){ var y = c.ud ? +c.ud.slice(0, 4) : c.build; return y ? new Date().getFullYear() - y + 1 : null; }
+  function fxOn(){ return !!(S.fPmin || S.fPmax || +S.fHH || (S.fAge && S.fAge !== 'all') || +S.fFar || +S.fBcr || +S.fJr); }
+  function fxPass(c, p, jr){
+    if(S.fPmin !== '' && S.fPmin != null && p < +S.fPmin) return false;
+    if(S.fPmax !== '' && S.fPmax != null && +S.fPmax > 0 && p > +S.fPmax) return false;
+    if(+S.fHH && !(c.hh >= +S.fHH)) return false;
+    if(S.fAge && S.fAge !== 'all'){
+      var a = ageOf(c); if(a == null) return false;
+      if(S.fAge.charAt(0) === 'o'){ if(a <= +S.fAge.slice(1)) return false; } else if(a > +S.fAge) return false;
+    }
+    if(+S.fFar && !(c.far && c.far <= +S.fFar)) return false;
+    if(+S.fBcr && !(c.bcr && c.bcr <= +S.fBcr)) return false;
+    if(+S.fJr && !(jr && jr >= +S.fJr)) return false;
+    return true;
+  }
+  function fxTags(c, r){
+    var a = ageOf(c), tg = [];
+    if(c.hh) tg.push(c.hh.toLocaleString('ko-KR') + '세대');
+    if(a) tg.push(a + '년차');
+    if(c.far) tg.push('용적률 ' + Math.round(c.far) + '%');
+    if(c.bcr) tg.push('건폐율 ' + Math.round(c.bcr) + '%');
+    if(r.jr) tg.push('전세가율 ' + Math.round(r.jr) + '%' + (r.t.js ? '(전세 ' + eok(r.t.js) + ')' : ''));
+    return tg.length ? '<span class="fxtags">' + tg.map(esc).join(' · ') + '</span><br>' : '';
+  }
+  function renderFx(){
+    Array.prototype.forEach.call(document.querySelectorAll('#fxBox [data-fx]'), function(g){
+      var k = g.getAttribute('data-fx'), cur = String(S[k] == null ? '' : S[k]);
+      g.innerHTML = g.getAttribute('data-opts').split('|').map(function(o){ var v = o.split(':')[0], l = o.split(':')[1]; return '<button type="button" data-v="' + v + '" aria-pressed="' + (cur === v || ((cur === '' || cur === 'undefined') && (v === '0' || v === 'all'))) + '">' + l + '</button>'; }).join('');
+    });
+    if(document.activeElement !== $('fPmin')) $('fPmin').value = S.fPmin || '';
+    if(document.activeElement !== $('fPmax')) $('fPmax').value = S.fPmax || '';
+    var n = [S.fPmin || S.fPmax, +S.fHH, S.fAge && S.fAge !== 'all', +S.fFar, +S.fBcr, +S.fJr].filter(Boolean).length;
+    $('fxCnt').textContent = n ? n + '개 적용' : '';
+    if(DATA){
+      var all = DATA.complexes.length, has = function(f){ return DATA.complexes.filter(function(c){ return c[f]; }).length; };
+      var js = DATA.complexes.filter(function(c){ return Object.keys(c.s).some(function(z){ return c.s[z].js; }); }).length;
+      $('fxNote').textContent = '정보가 있는 단지: 세대수 ' + has('hh') + ' · 용적률 ' + has('far') + ' · 전세 ' + js + ' / 전체 ' + all + '곳. 필터를 켜면 그 정보가 없는 단지는 빠져요. 입주년차는 사용승인일(없으면 건축년도) 기준이에요.';
+    }
+  }
+  $('fxBox').addEventListener('click', function(e){
+    var b = e.target.closest('[data-v]'); if(!b) return;
+    var g = b.closest('[data-fx]'), k = g.getAttribute('data-fx'), v = b.getAttribute('data-v');
+    S[k] = k === 'fAge' ? v : +v; fLimit = 50; persist(); renderFinder();
+  });
+  $('fPmin').addEventListener('input', function(){ setF('fPmin', this.value); });
+  $('fPmax').addEventListener('input', function(){ setF('fPmax', this.value); });
+  $('fxReset').addEventListener('click', function(){ S.fPmin = ''; S.fPmax = ''; S.fHH = 0; S.fAge = 'all'; S.fFar = 0; S.fBcr = 0; S.fJr = 0; fLimit = 50; persist(); renderFinder(); });
   $('fRegion').addEventListener('change', function(e){ setF('fRegion', e.target.value); });
   $('fText').addEventListener('input', function(e){ setF('fText', e.target.value); });
   $('fSize').addEventListener('click', function(e){ var z = e.target.getAttribute('data-z'); if(z) setF('fSize', z); });
@@ -2211,5 +2279,22 @@ body[data-cur="q"] .listings,body[data-cur="q"] .radar{margin-top:0!important}
   apply(cur());
 })();
 </script>
+<style>
+.fx{margin:10px 0 4px;background:var(--bg);border-radius:14px;padding:4px 12px}
+.fx summary{cursor:pointer;font-weight:700;font-size:14px;padding:10px 0;list-style:none}
+.fx summary::-webkit-details-marker{display:none}
+.fx summary::after{content:'›';display:inline-block;margin-left:6px;color:var(--muted);transform:rotate(90deg)}
+.fx[open] summary::after{transform:rotate(-90deg)}
+.fx summary span{color:var(--accent);font-size:13px;margin-left:4px}
+.fxrow{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.fxrow>span{flex:none;width:56px;font-size:13px;font-weight:600;color:var(--muted);padding-top:6px}
+.fxrow .chips{margin:0;flex-wrap:wrap!important;overflow:visible!important}
+.fxrow .chips button{padding:5px 10px;font-size:12px}
+.fxprice{display:flex;align-items:center;gap:6px;flex:1}
+.fxprice input{width:80px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 8px;font:inherit;font-size:14px}
+.fxprice em{font-style:normal;font-size:13px;color:var(--muted)}
+.fxtags{color:var(--fg);font-size:12px}
+.fx .ailink{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;padding:6px 0 8px;cursor:pointer}
+</style>
 </body>
 </html>
