@@ -3,7 +3,11 @@ name: 실거래 데이터 갱신
 on:
   schedule:
     - cron: "23 21 * * 0"   # 매주 월요일 06:23(한국시간)
-  workflow_dispatch: {}      # Actions 탭에서 'Run workflow'로 바로 실행
+  workflow_dispatch:         # Actions 탭에서 'Run workflow'로 바로 실행
+    inputs:
+      months:
+        description: "받아올 개월 수 (처음 한 번 36으로 돌리면 3년 추이가 채워짐)"
+        default: "12"
 
 permissions:
   contents: write
@@ -11,6 +15,7 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,12 +24,12 @@ jobs:
       - name: 국토부 API에서 실거래 수집
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: python3 scripts/fetch_trades.py
+        run: python3 scripts/fetch_trades.py --months "${{ github.event.inputs.months || '12' }}"
       - name: 바뀐 데이터 커밋
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add data/data.json
+          git add data/data.json data/history.json
           if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
           git commit -m "실거래 데이터 갱신 $(TZ=Asia/Seoul date +%Y-%m-%d)"
           git push
