@@ -804,6 +804,7 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
   syncControls(); renderMarks(); refresh(); renderEditor();
   if(fromLink) toast('개인 설정을 불러왔습니다');
   showInfo('실거래 데이터 불러오는 중…');
+  if('serviceWorker' in navigator && location.protocol === 'https:'){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
   fetch('data/data.json', {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(dj){
     DATA = dj; BYKEY = {}; (dj.complexes || []).forEach(function(c){ BYKEY[c.k] = c; });
     refresh(); renderEditor(); renderResults();
