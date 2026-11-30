@@ -244,6 +244,7 @@ body:not(.nlf) .nlfonly{display:none!important}
 .ql .no{color:var(--short);font-weight:700}
 .more-btn{display:block;width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
 .more-btn[hidden]{display:none}
+.rowrm{display:inline-block;margin-top:6px;border:1px solid var(--short);color:var(--short);background:transparent;border-radius:999px;padding:3px 12px;font:inherit;font-size:12px;cursor:pointer}
 .slots .new{display:flex;gap:8px;margin:10px 0 4px}
 .slots .new input{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px}
 .slots .new button,.sl button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
@@ -520,6 +521,7 @@ body.showdet .per{display:block!important}
 
       <details class="card edit" data-tab="mg" open>
         <summary>후보 단지 편집</summary>
+        <div class="btns" style="margin-top:8px"><button type="button" id="clearCands">후보 전체 비우기</button></div>
         <p class="fine" style="margin-top:8px">실거래는 국토교통부 자료로 자동 반영됩니다(면적 구간별, 최근 6개월·3건 미만이면 최근 5건, 해제 거래·1층·중앙값 ±15% 밖 이상치 제외). 실거래 칸에 숫자를 넣으면 자동값 대신 그 값을 쓰고, 비우면 다시 자동값을 씁니다. 호가는 API에 없어 직접 넣어주세요.</p>
         <div class="erow head"><span>단지명</span><span>면적</span><span>실거래(억)</span><span>호가(억)</span><span></span></div>
         <div id="edit"></div>
@@ -777,7 +779,7 @@ body.showdet .per{display:block!important}
       $('sumBig').innerHTML = '0 <small>/ 0곳</small>';
       $('sumSub').textContent = when + ' 가용자금 ' + eok(F) + '. 아래 "후보 단지 추가"에서 단지를 검색해 넣어주세요.';
       $('per').innerHTML = '';
-      $('rows').innerHTML = '<div class="empty">아직 후보 단지가 없습니다. 🗂️ 단지·저장 탭에서 단지명이나 동 이름으로 검색해 추가하세요.</div>';
+      $('rows').innerHTML = '<div class="empty">아직 후보 단지가 없습니다. <button type="button" class="golink" data-go2="q">🔥 급매</button> 탭의 "실거래 기준 아파트 찾기"에서 지역을 골라 <b>+ 후보</b>를 누르거나, <button type="button" class="golink" data-go2="mg">🗂️ 단지·저장</button> 탭에서 단지명으로 검색해 추가하세요.</div>';
       if($('lList')) renderListings();
       renderFinder();
       return;
@@ -884,7 +886,8 @@ body.showdet .per{display:block!important}
         '<div class="who"><b>' + esc(c.name) + '</b>' +
           '<span class="px">기준 ' + eok(mid(c)) + (S.t > 0 ? ' → ' + dateAfter(S.t) + ' 예상 ' + eok(price(c, S.t)) : '') + '</span>' + qkh +
           '<div class="more"><span>' + meta + '</span>' + tr +
-          '<span>예상 1년 후 ' + eok(price(c, 12)) + ' · 2년 ' + eok(price(c, 24)) + ' · 4년 ' + eok(price(c, 48)) + '</span></div></div>' +
+          '<span>예상 1년 후 ' + eok(price(c, 12)) + ' · 2년 ' + eok(price(c, 24)) + ' · 4년 ' + eok(price(c, 48)) + '</span>' +
+          '<button type="button" class="rowrm" data-ci="' + CANDS.indexOf(c.cd) + '">− 후보에서 빼기</button></div></div>' +
         '<div class="lane"><div class="need" style="width:' + w + '%"><i class="have" style="width:' + have + '%"></i></div></div>' +
         '<div class="state"><span class="more">매매가 ' + eok(price(c, S.t)) + ' + 부대비용 ' + eok(price(c, S.t) * S.fee / 100) + (taxCut(price(c, S.t)) ? ' − 취득세 감면 ' + eok(taxCut(price(c, S.t))) : '') + ' − 대출 ' + eok(mortFor(price(c, S.t)) + S.newcredit) + ' = </span>필요 현금 ' + eok(x.need) + ' · ' + st + '<span class="tap">눌러서 자세히</span></div>' +
       '</div>';
@@ -1168,6 +1171,13 @@ body.showdet .per{display:block!important}
     else { var n = parseFloat(v) || 0; cd.hoga = [n, n]; }
     persist(); refresh(); renderEditor();
   });
+  $('clearCands').addEventListener('click', function(){
+    if(!CANDS.length){ toast('후보 단지가 없어요'); return; }
+    if(!confirm('후보 단지 ' + CANDS.length + '개를 모두 뺄까요? (숫자 입력값은 그대로예요. 지우기 직전 상태는 저장 칸 "불러오기 전 자동 저장"에 남겨둘게요)')) return;
+    if(typeof putSlot === 'function') putSlot('불러오기 전 자동 저장', snapshot());
+    CANDS = []; persist(); refresh(); renderEditor(); renderResults(); if(typeof renderSlots === 'function') renderSlots();
+    toast('후보 단지를 모두 비웠어요');
+  });
   $('edit').addEventListener('click', function(e){
     var b = e.target.closest('[data-del]'); if(!b) return;
     var cd = C[parseInt(b.getAttribute('data-del'), 10)].cd;
@@ -1326,6 +1336,14 @@ body.showdet .per{display:block!important}
   /* 단지 줄 눌러서 펼치기(모바일) */
   var OPEN = {};
   $('rows').addEventListener('click', function(e){
+    var rb = e.target.closest('.rowrm');
+    if(rb){
+      e.stopPropagation();
+      var cd = CANDS[parseInt(rb.getAttribute('data-ci'), 10)]; if(!cd) return;
+      if(!confirm('"' + (cd.label || '이 단지') + ' ' + cd.size + '㎡"을 후보에서 뺄까요? (넣어둔 호가도 같이 지워져요)')) return;
+      CANDS.splice(CANDS.indexOf(cd), 1); persist(); refresh(); renderEditor(); renderResults();
+      toast((cd.label || '단지') + ' 후보에서 뺐어요'); return;
+    }
     var r = e.target.closest('.row[data-rk]'); if(!r || window.matchMedia('(min-width:900px)').matches) return;
     var k = r.getAttribute('data-rk'); OPEN[k] = !OPEN[k]; r.classList.toggle('open', !!OPEN[k]);
   });
