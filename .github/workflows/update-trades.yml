@@ -6,7 +6,7 @@ on:
   workflow_dispatch:         # Actions 탭에서 'Run workflow'로 바로 실행
     inputs:
       months:
-        description: "받아올 개월 수 (처음 한 번 36으로 돌리면 3년 추이가 채워짐)"
+        description: "받아올 개월 수 (처음 한 번 60으로 돌리면 5년 상승률이 채워짐)"
         default: "12"
 
 permissions:
@@ -15,7 +15,7 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,11 +25,16 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python3 scripts/fetch_trades.py --months "${{ github.event.inputs.months || '12' }}"
+      - name: 단지 정보 붙이기 (세대수·입주·용적률·건폐율·전세)
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python3 scripts/enrich.py
       - name: 바뀐 데이터 커밋
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add data/data.json data/history.json
+          git add data/
           if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
           git commit -m "실거래 데이터 갱신 $(TZ=Asia/Seoul date +%Y-%m-%d)"
           git pull --rebase origin main
