@@ -238,6 +238,12 @@ body:not(.nlf) .nlfonly{display:none!important}
 .qfind select,.qfind input{min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit;font-size:16px}
 .ql .qp button.rm{border-color:var(--short);color:var(--short)}
 .res button.rm{border-color:var(--short);color:var(--short)}
+.fsort{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;font-size:14px}
+.finder .ql{max-height:none}
+.ql .ok{color:var(--accent);font-weight:700}
+.ql .no{color:var(--short);font-weight:700}
+.more-btn{display:block;width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
+.more-btn[hidden]{display:none}
 .slots .new{display:flex;gap:8px;margin:10px 0 4px}
 .slots .new input{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px}
 .slots .new button,.sl button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
@@ -255,7 +261,7 @@ body:not(.nlf) .nlfonly{display:none!important}
 body[data-cur="me"] [data-tab="me"],body[data-cur="apt"] [data-tab="apt"],body[data-cur="q"] [data-tab="q"],body[data-cur="mg"] [data-tab="mg"]{display:block!important}
 body[data-cur="mg"] [data-tab="mg"]:first-of-type{margin-top:0!important}
 body[data-cur="me"] .mecards{display:grid!important}
-body[data-cur="q"] .listings{margin-top:0!important}
+body[data-cur="q"] .finder{margin-top:0!important}
 .mecards{gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}
 @media (min-width:900px){ .mecards{grid-template-columns:repeat(3,minmax(0,1fr))} }
 .tabs{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line)}
@@ -441,7 +447,30 @@ body.showdet .per{display:block!important}
         </div>
       </section>
 
-      <section class="card listings" data-tab="q" aria-label="매물 호가 체크">
+      <section class="card finder" data-tab="q" aria-label="아파트 찾기">
+        <h2 style="font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 6px;font-weight:600">실거래 기준 아파트 찾기</h2>
+        <p class="fine" style="margin:0 0 10px">지역을 고르면 최근 12개월 실거래가 있는 아파트가 전부 나와요. 가격은 단지·면적별 실거래 기준가(최근 6개월 중앙값)이고, 필요 현금은 입력 탭의 대출·비용 조건으로 계산해요.</p>
+        <div class="qfind">
+          <select id="fRegion" aria-label="지역"></select>
+          <input type="search" id="fText" placeholder="단지명·동 검색" autocomplete="off" aria-label="단지명 검색">
+        </div>
+        <div class="tools">
+          <div class="chips" id="fSize" role="group" aria-label="면적"></div>
+          <label><input type="checkbox" id="fAfford"> 가용자금으로 살 수 있는 것만</label>
+          <select id="fSort" aria-label="정렬" class="fsort">
+            <option value="price">가격 낮은 순</option>
+            <option value="priceDesc">가격 높은 순</option>
+            <option value="deals">거래 많은 순</option>
+            <option value="recent">최근 거래 순</option>
+            <option value="new">새 아파트 순</option>
+          </select>
+        </div>
+        <p class="fine" id="fSum" style="margin:4px 0 6px"></p>
+        <ul class="ql" id="fList"></ul>
+        <button type="button" class="more-btn" id="fMore" hidden>더 보기</button>
+      </section>
+
+      <section class="card listings" data-tab="q" style="margin-top:16px" aria-label="매물 호가 체크">
         <h2 style="font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 6px;font-weight:600">매물 호가 체크</h2>
         <p class="fine" style="margin:0 0 10px">급매는 지금 나와 있는 매물의 호가로 판단해야 해요. 부동산 앱에서 본 매물의 호가를 넣으면, 그 단지 실거래 기준가보다 얼마나 싼지와 지금 자금으로 살 수 있는지를 바로 보여줍니다. 후보에 없는 단지는 🗂️ 단지·저장 탭에서 먼저 추가하세요.</p>
         <div class="lform">
@@ -546,7 +575,7 @@ body.showdet .per{display:block!important}
   var DEF = {house:'지금 집', sale:10, dep:5, credit:0, sellcost:0, buy:8, acq:0.2, acqYM:'2020-01', taxfree:true, leaseYM:'',
     extra:0, gf:0, gH:3, save:0.3, saveG:0,
     mortA:6, mortB:4, newcredit:0, fee:3.3, gT:3, reserve:0.5, rateM:4.5, rateC:4.5,
-    mode:'own', myDep:0, ltvF:70, ltvN:40, lifeFirst:true, firstTax:true, inc:'both', basis:'sise', area:'전체', grp:'tier', t:0, qSize:'all', qAfford:false, qMine:false, qAlert:false, tAlert:false, qRegion:'all', qText:''};
+    mode:'own', myDep:0, ltvF:70, ltvN:40, lifeFirst:true, firstTax:true, inc:'both', basis:'sise', area:'전체', grp:'tier', t:0, qSize:'all', qAfford:false, qMine:false, qAlert:false, tAlert:false, qRegion:'all', qText:'', fRegion:'seoul', fText:'', fSize:'all', fAfford:false, fSort:'price'};
   var S = Object.assign({}, DEF);
   var CANDS = [];
   var LISTINGS = [];  /* 내가 넣은 매물: {rk, label, size, floor, price, memo, at} */   /* 후보 단지: {label, group, size, key | rule:{gu,umd,match,year}, hoga:[lo,hi], sOv, fb:[lo,hi]} */
@@ -750,6 +779,7 @@ body.showdet .per{display:block!important}
       $('per').innerHTML = '';
       $('rows').innerHTML = '<div class="empty">아직 후보 단지가 없습니다. 🗂️ 단지·저장 탭에서 단지명이나 동 이름으로 검색해 추가하세요.</div>';
       if($('lList')) renderListings();
+      renderFinder();
       return;
     }
 
@@ -863,9 +893,86 @@ body.showdet .per{display:block!important}
     $('rows').innerHTML = html;
     renderRadar();
     if(typeof renderListings === 'function' && $('lList')) renderListings();
+    renderFinder();
   }
 
   /* 급매 레이더: 최근 3개월, 같은 단지·면적 최근 12개월 다른 거래 중앙값보다 10~35% 싼 중개거래 */
+  /* 지역 선택 목록(서울 구 / 경기 시). counts: 구 코드별 개수 */
+  function regionOptions(R, counts, total){
+    var codes = Object.keys(R).sort(function(a, b){ return R[a].localeCompare(R[b], 'ko'); });
+    var se = codes.filter(function(c){ return c.slice(0, 2) === '11'; }), gg = codes.filter(function(c){ return c.slice(0, 2) !== '11'; });
+    var sum = function(list){ return list.reduce(function(a, c){ return a + (counts[c] || 0); }, 0); };
+    var opt = function(v, t, n){ return '<option value="' + v + '">' + esc(t) + (n ? ' (' + n.toLocaleString('ko-KR') + ')' : '') + '</option>'; };
+    return opt('all', '전체 지역', total) +
+      '<optgroup label="서울 (구별)">' + opt('seoul', '서울 전체', sum(se)) + se.map(function(c){ return opt(c, R[c], counts[c]); }).join('') + '</optgroup>' +
+      '<optgroup label="경기 (시별)">' + opt('gg', '경기 전체', sum(gg)) + gg.map(function(c){ return opt(c, R[c], counts[c]); }).join('') + '</optgroup>';
+  }
+  function inRegion(gu, r){ return r === 'all' || (r === 'seoul' ? gu.slice(0, 2) === '11' : r === 'gg' ? gu.slice(0, 2) !== '11' : gu === r); }
+  function isCand(k, size){ return C.some(function(x){ return x.size === size && (x.cd.key === k || x.k === k); }); }
+
+  /* ===== 실거래 기준 아파트 찾기 ===== */
+  var fLimit = 50;
+  function renderFinder(){
+    var box = $('fList'); if(!box) return;
+    if(!DATA){ $('fSum').textContent = '실거래 데이터를 불러오면 아파트 목록이 나와요.'; box.innerHTML = ''; $('fMore').hidden = true; return; }
+    var R = DATA.regions || {}, sel = $('fRegion');
+    if(!sel.options.length || sel._ver !== DATA.updated){
+      var cnt = {}; DATA.complexes.forEach(function(c){ cnt[c.gu] = (cnt[c.gu] || 0) + 1; });
+      sel.innerHTML = regionOptions(R, cnt, DATA.complexes.length); sel._ver = DATA.updated;
+    }
+    if(sel.value !== S.fRegion) sel.value = S.fRegion;
+    if(sel.value !== S.fRegion){ S.fRegion = 'all'; sel.value = 'all'; }
+    if(document.activeElement !== $('fText')) $('fText').value = S.fText || '';
+    $('fSize').innerHTML = ['all'].concat(DATA.sizes || []).map(function(z){ return '<button type="button" data-z="' + z + '" aria-pressed="' + (S.fSize === z) + '">' + (z === 'all' ? '전체 면적' : z + '㎡') + '</button>'; }).join('');
+    $('fAfford').checked = !!S.fAfford; $('fSort').value = S.fSort || 'price';
+    var F = fund(S.t), qt = norm(S.fText || ''), rows = [];
+    DATA.complexes.forEach(function(c){
+      if(!inRegion(c.gu, S.fRegion)) return;
+      if(qt && norm(c.name).indexOf(qt) < 0 && norm(c.umd).indexOf(qt) < 0) return;
+      Object.keys(c.s).forEach(function(sz){
+        if(S.fSize !== 'all' && sz !== S.fSize) return;
+        var t = c.s[sz], p = t.med * Math.pow(1 + S.gT/100, S.t/12), need = needFor(p);
+        if(S.fAfford && need > F) return;
+        rows.push({c:c, sz:sz, t:t, p:p, need:need});
+      });
+    });
+    var srt = {
+      price: function(a, b){ return a.p - b.p; }, priceDesc: function(a, b){ return b.p - a.p; },
+      deals: function(a, b){ return b.t.n - a.t.n; }, recent: function(a, b){ return (b.t.last[0] > a.t.last[0]) - (b.t.last[0] < a.t.last[0]); },
+      'new': function(a, b){ return (b.c.build || 0) - (a.c.build || 0); }
+    }[S.fSort] || function(a, b){ return a.p - b.p; };
+    rows.sort(srt);
+    var okN = rows.filter(function(r){ return r.need <= F; }).length;
+    $('fSum').innerHTML = (S.t > 0 ? dateAfter(S.t) + ' 예상가 기준 · ' : '') + '가용자금 <b>' + eok(F) + '</b> · ' + rows.length.toLocaleString('ko-KR') + '개 중 <b class="ok">' + okN.toLocaleString('ko-KR') + '개 매수 가능</b>';
+    if(!rows.length){ box.innerHTML = '<li><span class="qm">조건에 맞는 아파트가 없습니다. 지역·면적 조건을 넓혀보세요.</span></li>'; $('fMore').hidden = true; return; }
+    box.innerHTML = rows.slice(0, fLimit).map(function(r){
+      var c = r.c, has = isCand(c.k, r.sz), gap = r.need - F;
+      return '<li><b>' + esc(c.name) + ' <span style="font-weight:400;color:var(--muted)">' + r.sz + '㎡</span></b>' +
+        '<div class="qp"><em style="color:var(--fg)">' + eok(r.p) + '</em>' +
+          '<button type="button" data-fk="' + esc(c.k) + '" data-fs="' + r.sz + '"' + (has ? ' class="rm" data-rm="1"' : '') + '>' + (has ? '− 후보에서 빼기' : '+ 후보') + '</button></div>' +
+        '<span class="qm">' + esc((R[c.gu] || '') + ' ' + c.umd) + (c.build ? ' · ' + c.build + '년' : '') + ' · ' + r.t.n + '건 · 최근 ' + esc(r.t.last[0].slice(2).replace(/-/g, '.')) + ' ' + eok(r.t.last[1]) + '<br>' +
+          '필요 현금 ' + eok(r.need) + ' · ' + (gap <= 0 ? '<span class="ok">매수 가능</span>' : '<span class="no">' + eok(gap) + ' 부족</span>') + '</span></li>';
+    }).join('');
+    var rest = rows.length - Math.min(fLimit, rows.length);
+    $('fMore').hidden = rest <= 0; $('fMore').textContent = '더 보기 (' + rest.toLocaleString('ko-KR') + '개 남음)';
+  }
+  function setF(k, v){ S[k] = v; fLimit = 50; persist(); renderFinder(); }
+  $('fRegion').addEventListener('change', function(e){ setF('fRegion', e.target.value); });
+  $('fText').addEventListener('input', function(e){ setF('fText', e.target.value); });
+  $('fSize').addEventListener('click', function(e){ var z = e.target.getAttribute('data-z'); if(z) setF('fSize', z); });
+  $('fAfford').addEventListener('change', function(e){ setF('fAfford', e.target.checked); });
+  $('fSort').addEventListener('change', function(e){ setF('fSort', e.target.value); });
+  $('fMore').addEventListener('click', function(){ fLimit += 50; renderFinder(); });
+  $('fList').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-fk]'); if(!b) return;
+    var k = b.getAttribute('data-fk'), sz = b.getAttribute('data-fs');
+    if(b.hasAttribute('data-rm')){ removeCand(k, sz); return; }
+    var c = BYKEY[k]; if(!c) return;
+    CANDS.push({key:c.k, size:sz, label:c.name, group:((DATA.regions || {})[c.gu] || '') + ' ' + c.umd.replace(/\d+가$/, ''), hoga:[0, 0]});
+    persist(); refresh(); renderEditor(); renderResults();
+    toast(c.name + ' 후보에 추가');
+  });
+
   function renderRadar(){
     var box = $('qList');
     if(!DATA || !DATA.quick){ $('qRule').textContent = '실거래 데이터를 불러오면 최근 급매 의심 거래가 여기에 나옵니다.'; box.innerHTML = ''; $('qSize').innerHTML = ''; return; }
@@ -878,14 +985,8 @@ body.showdet .per{display:block!important}
     /* 지역 목록: 서울은 구, 경기는 시 */
     var sel = $('qRegion');
     if(!sel.options.length || sel._ver !== DATA.updated){
-      var codes = Object.keys(R).sort(function(a, b){ return R[a].localeCompare(R[b], 'ko'); });
-      var se = codes.filter(function(c){ return c.slice(0, 2) === '11'; }), gg = codes.filter(function(c){ return c.slice(0, 2) !== '11'; });
       var cnt = {}; DATA.quick.forEach(function(q){ var cx = BYKEY[q[0]]; if(cx) cnt[cx.gu] = (cnt[cx.gu] || 0) + 1; });
-      var sum = function(list){ return list.reduce(function(a, c){ return a + (cnt[c] || 0); }, 0); };
-      var opt = function(v, t, n){ return '<option value="' + v + '">' + esc(t) + (n ? ' (' + n + ')' : '') + '</option>'; };
-      sel.innerHTML = opt('all', '전체 지역', DATA.quick.length) +
-        '<optgroup label="서울 (구별)">' + opt('seoul', '서울 전체', sum(se)) + se.map(function(c){ return opt(c, R[c], cnt[c]); }).join('') + '</optgroup>' +
-        '<optgroup label="경기 (시별)">' + opt('gg', '경기 전체', sum(gg)) + gg.map(function(c){ return opt(c, R[c], cnt[c]); }).join('') + '</optgroup>';
+      sel.innerHTML = regionOptions(R, cnt, DATA.quick.length);
       sel._ver = DATA.updated;
     }
     if(sel.value !== S.qRegion) sel.value = S.qRegion;
@@ -1537,7 +1638,7 @@ body.showdet .per{display:block!important}
   if(fromLink) toast('개인 설정을 불러왔습니다');
   showInfo('실거래 데이터 불러오는 중…');
   if('serviceWorker' in navigator && location.protocol === 'https:'){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
-  fetch('data/data.json', {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(dj){
+  fetch('data/data.json', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(dj){
     DATA = dj; BYKEY = {}; (dj.complexes || []).forEach(function(c){ BYKEY[c.k] = c; });
     refresh(); renderEditor(); renderResults();
     /* 새로 받은 실거래를 이전 값으로 기억해 두었다가, 다음에 거래가 끊기면 씀 */

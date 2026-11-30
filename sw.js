@@ -45,7 +45,7 @@ async function checkTrades() {
   if (!r) return;
   const cfg = await r.json();
   if (!cfg.on || !(cfg.mine || []).length) return;
-  const res = await fetch('./data/data.json', { cache: 'no-store' });
+  const res = await fetch('./data/data.json', { cache: 'no-cache' });
   if (!res.ok) return;
   const data = await res.json();
   caches.open(CACHE).then((c) => c.put('./data/data.json', new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } })));
@@ -86,7 +86,7 @@ async function checkQuick() {
   if (!r) return;
   const cfg = await r.json();
   if (!cfg.on) return;
-  const res = await fetch('./data/data.json', { cache: 'no-store' });
+  const res = await fetch('./data/data.json', { cache: 'no-cache' });
   if (!res.ok) return;
   const data = await res.json();
   if (!data.quick || data.updated === cfg.notifiedVer) return;
