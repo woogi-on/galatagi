@@ -15,7 +15,7 @@
 3년 추이: 월별 중앙값을 data/history.json에 누적. 처음 한 번 --months 36으로 돌리면 3년치가 채워짐
 개인 정보는 다루지 않는다. 표준 라이브러리만 사용한다.
 """
-import argparse
+import argparse, re
 import datetime as dt
 import json
 import os
@@ -58,6 +58,19 @@ def text(item, *names):
     return ""
 
 
+def lot_of(sgg, umd, bon, bu, jibun):
+    """건축물대장 조회용 지번 [시군구코드, 법정동코드, 본번, 부번] (없으면 None)"""
+    if not (sgg and umd):
+        return None
+    if not bon and jibun:
+        m = re.match(r"\s*(?:산\s*)?(\d+)(?:-(\d+))?", jibun)
+        if m:
+            bon, bu = m.group(1), m.group(2) or "0"
+    if not bon or not bon.strip("0"):
+        return None
+    return [sgg.zfill(5), umd.zfill(5), bon.zfill(4), (bu or "0").zfill(4)]
+
+
 def parse(xml_bytes):
     root = ET.fromstring(xml_bytes)
     code = text(root, "header/resultCode")
@@ -81,6 +94,7 @@ def parse(xml_bytes):
                 "build": int(text(it, "buildYear") or 0),
                 "cancel": text(it, "cdealType").upper() == "O",
                 "direct": "직거래" in text(it, "dealingGbn"),
+                "lot": lot_of(text(it, "sggCd"), text(it, "umdCd"), text(it, "bonbun"), text(it, "bubun"), text(it, "jibun")),
             })
         except (ValueError, TypeError):
             continue
@@ -235,6 +249,8 @@ def main():
             k = (d["seq"] if "-" in d["seq"] else f"{gu}-{d['seq']}") if d["seq"] else f"{gu}-{d['umd']}-{d['apt']}-{d['build']}"
             g = groups.setdefault(k, {"k": k, "gu": gu, "umd": d["umd"], "name": d["apt"], "build": d["build"], "_d": {}})
             g["_d"].setdefault(size, []).append(d)
+            if d.get("lot") and "j" not in g:
+                g["j"] = d["lot"]
         for g in groups.values():
             dd = g.pop("_d")
             g["s"] = {}
