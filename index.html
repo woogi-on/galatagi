@@ -216,7 +216,8 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
 /* 탭: 한 번에 한 칸만 */
 .grid{grid-template-columns:minmax(0,1fr)!important}
 [data-tab]{display:none!important}
-body[data-cur="me"] [data-tab="me"],body[data-cur="apt"] [data-tab="apt"],body[data-cur="q"] [data-tab="q"]{display:block!important}
+body[data-cur="me"] [data-tab="me"],body[data-cur="apt"] [data-tab="apt"],body[data-cur="q"] [data-tab="q"],body[data-cur="mg"] [data-tab="mg"]{display:block!important}
+body[data-cur="mg"] [data-tab="mg"]:first-of-type{margin-top:0!important}
 body[data-cur="me"] .mecards{display:grid!important}
 body[data-cur="q"] .listings{margin-top:0!important}
 .mecards{gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}
@@ -229,7 +230,7 @@ body[data-cur="q"] .listings{margin-top:0!important}
   body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   .sub{display:none}
   h1{font-size:19px}
-  .tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:0;margin:0;position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:0;margin:0;position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
   .tabs button{border:0;font-size:11px;font-weight:500;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:1px;margin:0}
   .tabs button i{font-size:18px;line-height:1.2;filter:grayscale(1);opacity:.6;margin:0}
   .tabs button[aria-pressed="true"]{border:0}
@@ -252,6 +253,10 @@ body[data-cur="q"] .listings{margin-top:0!important}
   .marks{height:44px}
   .mk:nth-child(even){top:16px}
   .fline{opacity:.35}
+  .erow{grid-template-columns:62px minmax(0,1fr) minmax(0,1fr) 32px;row-gap:4px}
+  .erow > input[data-k="label"]{grid-column:1 / -1;font-weight:600}
+  .erow.head span:first-child{display:none}
+  .erow:not(.head){padding-bottom:8px;border-bottom:1px solid var(--line)}
   .row .tap{display:block;font-size:11px;color:var(--accent);margin-top:2px}
   .row.open .tap{display:none}
   .stick .rate{gap:4px 12px;font-size:12px}
@@ -272,9 +277,10 @@ body.showdet .per{display:block!important}
   <p class="note dinfo" id="dataInfo"></p>
 
   <nav class="tabs" id="tabs" aria-label="화면 전환">
-    <button type="button" data-go="me" aria-pressed="false"><i>🏠</i>내 상황</button>
-    <button type="button" data-go="apt" aria-pressed="true"><i>🎯</i>갈아탈 단지<b class="tbadge" id="tBadge" hidden></b></button>
-    <button type="button" data-go="q" aria-pressed="false"><i>🔥</i>급매</button>
+    <button type="button" data-go="me" aria-pressed="false"><i>🎚️</i>입력</button>
+    <button type="button" data-go="apt" aria-pressed="true"><i>📊</i>결과<b class="tbadge" id="tBadge" hidden></b></button>
+    <button type="button" data-go="q" aria-pressed="false"><i>🔥</i>급매<b class="tbadge" id="qBadge" hidden></b></button>
+    <button type="button" data-go="mg" aria-pressed="false"><i>🗂️</i>단지·저장</button>
   </nav>
 
   <div class="grid">
@@ -331,7 +337,7 @@ body.showdet .per{display:block!important}
         <h2>자금 사다리</h2>
         <div class="sum"><div class="big" id="sumBig"></div></div>
         <p class="sumsub" id="sumSub"></p>
-        <p class="fine" style="margin:-4px 0 10px">숫자는 <button type="button" class="golink" data-go2="me">🏠 내 상황</button>에서 바꿉니다. 아래 두 상승률과 시간 슬라이더는 여기서 바로 움직여볼 수 있어요.</p>
+        <p class="fine" style="margin:-4px 0 10px">숫자는 <button type="button" class="golink" data-go2="me">🎚️ 입력</button>에서, 후보 단지는 <button type="button" class="golink" data-go2="mg">🗂️ 단지·저장</button>에서 바꿉니다. 아래 두 상승률과 시간 슬라이더는 여기서 바로 움직여볼 수 있어요.</p>
         <button type="button" class="dettog" id="detTog" aria-expanded="false">자금 계산·시점별 표 보기 ▾</button>
         <ul class="eq" id="eq"></ul>
 
@@ -367,7 +373,7 @@ body.showdet .per{display:block!important}
 
       <section class="card listings" data-tab="q" aria-label="매물 호가 체크">
         <h2 style="font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 6px;font-weight:600">매물 호가 체크</h2>
-        <p class="fine" style="margin:0 0 10px">급매는 지금 나와 있는 매물의 호가로 판단해야 해요. 부동산 앱에서 본 매물의 호가를 넣으면, 그 단지 실거래 기준가보다 얼마나 싼지와 지금 자금으로 살 수 있는지를 바로 보여줍니다. 후보에 없는 단지는 🎯 갈아탈 단지 탭에서 먼저 추가하세요.</p>
+        <p class="fine" style="margin:0 0 10px">급매는 지금 나와 있는 매물의 호가로 판단해야 해요. 부동산 앱에서 본 매물의 호가를 넣으면, 그 단지 실거래 기준가보다 얼마나 싼지와 지금 자금으로 살 수 있는지를 바로 보여줍니다. 후보에 없는 단지는 🗂️ 단지·저장 탭에서 먼저 추가하세요.</p>
         <div class="lform">
           <select id="lCand" aria-label="단지"></select>
           <input type="number" id="lFloor" placeholder="층" min="1" step="1" inputmode="numeric" aria-label="층">
@@ -380,6 +386,10 @@ body.showdet .per{display:block!important}
 
       <section class="card radar" data-tab="q" style="margin-top:16px" aria-label="실거래 급매">
         <h2 style="font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 6px;font-weight:600">실거래로 본 급매 · 이미 팔린 거래(참고)</h2>
+        <div class="alertbox">
+          <button type="button" id="alertBtnQ">🔔 실거래 급매 알림 켜기</button>
+          <p class="fine" id="alertNoteQ" style="margin:6px 0 0"></p>
+        </div>
         <p class="fine" id="qRule" style="margin:0 0 10px"></p>
         <div class="tools">
           <div class="chips" id="qSize" role="group" aria-label="면적"></div>
@@ -389,34 +399,34 @@ body.showdet .per{display:block!important}
         <ul class="ql" id="qList"></ul>
       </section>
 
-      <section class="card alertcard" data-tab="apt" style="margin-top:16px" aria-label="실거래 알림">
+      <section class="card alertcard" data-tab="mg" style="margin-top:0" aria-label="실거래 알림">
         <div class="alertbox" style="margin:0;border:0;padding:0">
           <button type="button" id="alertBtn">🔔 내 후보 단지 실거래 알림 켜기</button>
           <p class="fine" id="alertNote" style="margin:6px 0 0"></p>
         </div>
       </section>
 
-      <section class="card edit search" data-tab="apt" style="margin-top:16px" aria-label="단지 검색">
+      <section class="card edit search" data-tab="mg" style="margin-top:16px" aria-label="단지 검색">
         <h2 style="font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:600">후보 단지 추가</h2>
         <input type="search" id="q" placeholder="단지명이나 동 이름 (예: 현대5차, 사당동)" autocomplete="off">
         <ul class="res" id="res"></ul>
       </section>
 
-      <details class="card edit" data-tab="apt">
+      <details class="card edit" data-tab="mg" open>
         <summary>후보 단지 편집</summary>
         <p class="fine" style="margin-top:8px">실거래는 국토교통부 자료로 자동 반영됩니다(면적 구간별, 최근 6개월·3건 미만이면 최근 5건, 해제 거래·1층·중앙값 ±15% 밖 이상치 제외). 실거래 칸에 숫자를 넣으면 자동값 대신 그 값을 쓰고, 비우면 다시 자동값을 씁니다. 호가는 API에 없어 직접 넣어주세요.</p>
         <div class="erow head"><span>단지명</span><span>면적</span><span>실거래(억)</span><span>호가(억)</span><span></span></div>
         <div id="edit"></div>
       </details>
 
-      <section class="card mine slots" data-tab="me" aria-label="저장 칸">
+      <section class="card mine slots" data-tab="mg" aria-label="저장 칸">
         <h2 style="font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 6px;font-weight:600">저장 칸</h2>
         <p class="fine" style="margin:0">지금 입력한 숫자와 후보 단지를 이름 붙여 저장해 두고, 눌러서 바로 바꿔볼 수 있습니다(예: "지금 매도", "2년 뒤 매도", "금리 6%"). 이 브라우저에만 저장됩니다.</p>
         <div class="new"><input type="text" id="slotName" maxlength="30" placeholder="저장 칸 이름"><button type="button" id="slotSave">지금 상태 저장</button></div>
         <ul class="sl" id="slotList"></ul>
       </section>
 
-      <section class="card mine" data-tab="me" aria-label="내 설정">
+      <section class="card mine" data-tab="mg" aria-label="내 설정">
         <h2 style="font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 6px;font-weight:600">내 설정</h2>
         <p class="fine" style="margin:0">입력한 숫자와 후보 단지는 이 브라우저에만 저장되고 어디에도 전송되지 않습니다. 다른 기기로 옮기려면 개인 링크나 설정 파일을 쓰세요. 개인 링크에는 지금 상태만, 설정 파일에는 저장 칸까지 모두 들어갑니다. 둘 다 내 숫자가 들어 있으니 남에게 보내지 마세요.</p>
         <div class="btns">
@@ -442,7 +452,7 @@ body.showdet .per{display:block!important}
   var DEF = {house:'지금 집', sale:10, dep:5, credit:0, sellcost:0, buy:8, acq:0.2, acqYM:'2020-01', taxfree:true, leaseYM:'',
     extra:0, gf:0, gH:3, save:0.3, saveG:0,
     mortA:6, mortB:4, newcredit:0, fee:3.3, gT:3, reserve:0.5, rateM:4.5, rateC:4.5,
-    inc:'both', basis:'sise', area:'전체', grp:'tier', t:0, qSize:'all', qAfford:false, qMine:false, tAlert:false};
+    inc:'both', basis:'sise', area:'전체', grp:'tier', t:0, qSize:'all', qAfford:false, qMine:false, qAlert:false, tAlert:false};
   var S = Object.assign({}, DEF);
   var CANDS = [];
   var LISTINGS = [];  /* 내가 넣은 매물: {rk, label, size, floor, price, memo, at} */   /* 후보 단지: {label, group, size, key | rule:{gu,umd,match,year}, hoga:[lo,hi], sOv, fb:[lo,hi]} */
@@ -461,7 +471,7 @@ body.showdet .per{display:block!important}
   var syncTimer = null;
   function persist(){
     try{ localStorage.setItem(KEY, JSON.stringify(snapshot())); }catch(e){}
-    clearTimeout(syncTimer); syncTimer = setTimeout(function(){ if(typeof syncAlert === 'function') syncAlert(); }, 800);
+    clearTimeout(syncTimer); syncTimer = setTimeout(function(){ if(typeof syncAlert === 'function') syncAlert(); if(typeof syncAlertQ === 'function') syncAlertQ(); }, 800);
   }
   function enc(o){ var b = btoa(unescape(encodeURIComponent(JSON.stringify(o)))); return b.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
   function dec(s){ s = s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length % 4) s += '='; return JSON.parse(decodeURIComponent(escape(atob(s)))); }
@@ -622,7 +632,7 @@ body.showdet .per{display:block!important}
       $('sumBig').innerHTML = '0 <small>/ 0곳</small>';
       $('sumSub').textContent = when + ' 가용자금 ' + eok(F) + '. 아래 "후보 단지 추가"에서 단지를 검색해 넣어주세요.';
       $('per').innerHTML = '';
-      $('rows').innerHTML = '<div class="empty">아직 후보 단지가 없습니다. 아래에서 단지명이나 동 이름으로 검색해 추가하세요.</div>';
+      $('rows').innerHTML = '<div class="empty">아직 후보 단지가 없습니다. 🗂️ 단지·저장 탭에서 단지명이나 동 이름으로 검색해 추가하세요.</div>';
       if($('lList')) renderListings();
       return;
     }
@@ -760,14 +770,14 @@ body.showdet .per{display:block!important}
     if(!total){ box.innerHTML = '<li><span class="qm">조건에 맞는 급매 의심 거래가 없습니다.</span></li>'; return; }
     box.innerHTML = list.map(function(q){
       var c = BYKEY[q[0]], has = CANDS.some(function(x){ return x.key === q[0] && x.size === q[1]; }) || mine[q[0] + '|' + q[1]];
-      return '<li><b>' + esc(c.name) + ' <span style="font-weight:400;color:var(--muted)">' + q[1] + '㎡</span>' + '</b>' +
+      return '<li><b>' + esc(c.name) + ' <span style="font-weight:400;color:var(--muted)">' + q[1] + '㎡</span>' + (NEWQ[qid(q)] ? '<span class="newb">NEW</span>' : '') + '</b>' +
         '<div class="qp"><em>−' + q[5] + '%</em>' + eok(q[3]) + '<br><button type="button" data-qk="' + esc(q[0]) + '" data-qs="' + q[1] + '"' + (has ? ' disabled' : '') + '>' + (has ? '후보에 있음' : '+ 후보') + '</button></div>' +
         '<span class="qm">' + esc((R[c.gu] || '') + ' ' + c.umd) + ' · ' + esc(q[2]) + ' · ' + q[4] + '층 · 기준 ' + eok(q[6]) + ' · 필요현금 ' + eok(needFor(q[3])) + '</span></li>';
     }).join('') + (total > list.length ? '<li><span class="qm">외 ' + (total - list.length) + '건 · 면적이나 예산 필터로 좁혀보세요.</span></li>' : '');
   }
-  $('qSize').addEventListener('click', function(e){ var z = e.target.getAttribute('data-z'); if(!z) return; S.qSize = z; persist(); renderRadar(); });
-  $('qAfford').addEventListener('change', function(e){ S.qAfford = e.target.checked; persist(); renderRadar(); });
-  $('qMine').addEventListener('change', function(e){ S.qMine = e.target.checked; persist(); renderRadar(); });
+  $('qSize').addEventListener('click', function(e){ var z = e.target.getAttribute('data-z'); if(!z) return; S.qSize = z; persist(); renderRadar(); syncAlertQ(); });
+  $('qAfford').addEventListener('change', function(e){ S.qAfford = e.target.checked; persist(); renderRadar(); syncAlertQ(); });
+  $('qMine').addEventListener('change', function(e){ S.qMine = e.target.checked; persist(); renderRadar(); syncAlertQ(); });
   $('qList').addEventListener('click', function(e){
     var b = e.target.closest('button[data-qk]'); if(!b || b.disabled) return;
     var c = BYKEY[b.getAttribute('data-qk')]; if(!c) return;
@@ -1004,21 +1014,30 @@ body.showdet .per{display:block!important}
   function setTab(t){
     document.body.setAttribute('data-cur', t);
     if(t === 'apt' && typeof markSeenT === 'function') markSeenT();
+    if(t === 'q' && typeof markSeen === 'function') markSeen();
     Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-go') === t); });
   }
-  $('tabs').addEventListener('click', function(e){
-    var b = e.target.closest('button[data-go]'); if(!b) return;
-    var t = b.getAttribute('data-go'); setTab(t); window.scrollTo(0, 0);
-    try{ localStorage.setItem(KEY + '-tab', t); }catch(err){}
-  });
-  document.addEventListener('click', function(e){
-    var g = e.target.closest('[data-go2]'); if(!g) return;
-    var t = g.getAttribute('data-go2'); setTab(t); window.scrollTo(0, 0);
-    try{ localStorage.setItem(KEY + '-tab', t); }catch(err){}
-  });
-  var lastTab = 'apt'; try{ lastTab = localStorage.getItem(KEY + '-tab') || 'apt'; }catch(err){}
-  var mt = /[?&]tab=(me|apt|q)\b/.exec(location.search); if(mt) lastTab = mt[1];
-  setTab(['me','apt','q'].indexOf(lastTab) >= 0 ? lastTab : 'apt');
+  var SCROLL = {};
+  try{ SCROLL = JSON.parse(sessionStorage.getItem(KEY + '-scroll') || '{}') || {}; }catch(err){ SCROLL = {}; }
+  if('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function goTab(t){
+    var cur = document.body.getAttribute('data-cur');
+    if(cur === t) return;
+    if(cur) SCROLL[cur] = window.scrollY;
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    setTab(t);
+    var y = SCROLL[t] || 0;
+    window.scrollTo(0, y);
+    requestAnimationFrame(function(){ window.scrollTo(0, y); });
+    try{ localStorage.setItem(KEY + '-tab', t); sessionStorage.setItem(KEY + '-scroll', JSON.stringify(SCROLL)); }catch(err){}
+  }
+  $('tabs').addEventListener('click', function(e){ var b = e.target.closest('button[data-go]'); if(b) goTab(b.getAttribute('data-go')); });
+  document.addEventListener('click', function(e){ var g = e.target.closest('[data-go2]'); if(g) goTab(g.getAttribute('data-go2')); });
+  window.addEventListener('scroll', function(){ var cur = document.body.getAttribute('data-cur'); if(cur) SCROLL[cur] = window.scrollY; }, {passive:true});
+  window.addEventListener('pagehide', function(){ try{ sessionStorage.setItem(KEY + '-scroll', JSON.stringify(SCROLL)); }catch(err){} });
+  var lastTab = 'me'; try{ lastTab = localStorage.getItem(KEY + '-tab') || (CANDS.length ? 'apt' : 'me'); }catch(err){}
+  var mt = /[?&]tab=(me|apt|q|mg)\b/.exec(location.search); if(mt) lastTab = mt[1];
+  setTab(['me','apt','q','mg'].indexOf(lastTab) >= 0 ? lastTab : 'apt');
   $('detTog').addEventListener('click', function(){
     var on = !document.body.classList.contains('showdet');
     document.body.classList.toggle('showdet', on);
@@ -1079,6 +1098,105 @@ body.showdet .per{display:block!important}
       var c = C.filter(function(y){ return candRk(y) === x.rk; })[0]; if(!c) return;
       c.cd.hoga = [x.price, x.price]; persist(); refresh(); renderEditor(); toast(x.label + ' 호가를 ' + eok(x.price) + '로 바꿨어요');
     }
+  });
+
+  /* ===== 실거래 급매 알림 (급매 탭) =====
+     - 앱을 열 때: 지난번 본 뒤로 새로 들어온 급매 의심 중 레이더 필터(면적·예산·내 후보)에 맞는 것 → 배지·NEW·알림
+     - 안드로이드 크롬에 앱으로 설치하면 sw.js가 하루 한 번쯤 스스로 확인해서 알림(언제 확인할지는 폰이 정함) */
+  var NEWQ = {}, SEEN = null, ALERT_CACHE_Q = 'galatagi-alert';
+  function qid(q){ return q[0] + '|' + q[1] + '|' + q[2] + '|' + q[3] + '|' + q[4]; }
+  try{ var sv = localStorage.getItem(KEY + '-seen'); SEEN = sv ? JSON.parse(sv) : null; }catch(e){ SEEN = null; }
+  function saveSeen(){ try{ localStorage.setItem(KEY + '-seen', JSON.stringify(SEEN)); }catch(e){} }
+  function alertCfg(){
+    var F = fund(0), fr = 1 + S.fee / 100, mine = [];
+    C.forEach(function(c){ if(c.k) mine.push(c.k + '|' + c.size); });
+    return {on: !!S.qAlert, size: S.qSize, afford: !!S.qAfford, onlyMine: !!S.qMine, mine: mine,
+      capLow: (F + S.mortA + S.newcredit) / fr, capHigh: (F + S.mortB + S.newcredit) / fr, cap: CAP, seen: SEEN || []};
+  }
+  function matchQ(q, cfg){
+    if(cfg.size !== 'all' && q[1] !== cfg.size) return false;
+    if(cfg.onlyMine && cfg.mine.indexOf(q[0] + '|' + q[1]) < 0) return false;
+    if(cfg.afford && (q[3] < cfg.cap ? q[3] > cfg.capLow : q[3] > cfg.capHigh)) return false;
+    return true;
+  }
+  function readSWQ(){ return (window.caches ? caches.open(ALERT_CACHE_Q).then(function(c){ return c.match('cfgq'); }).then(function(r){ return r ? r.json() : {}; }) : Promise.resolve({})).catch(function(){ return {}; }); }
+  function syncAlertQ(extra){
+    if(!window.caches) return Promise.resolve();
+    return readSWQ().then(function(old){
+      var cfg = Object.assign(alertCfg(), {notifiedVer: old.notifiedVer || ''}, extra || {});
+      return caches.open(ALERT_CACHE_Q).then(function(c){ return c.put('cfgq', new Response(JSON.stringify(cfg), {headers:{'Content-Type':'application/json'}})); });
+    }).catch(function(){});
+  }
+  function badgeQ(n){ var b = $('qBadge'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }
+  function markSeen(){
+    if(!DATA || !DATA.quick) return;
+    SEEN = DATA.quick.map(qid); saveSeen(); badgeQ(0); syncAlertQ();
+  }
+  function notifyQ(title, body){
+    if(!('Notification' in window) || Notification.permission !== 'granted') return false;
+    if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){
+      navigator.serviceWorker.getRegistration().then(function(reg){
+        if(reg) reg.showNotification(title, {body: body, icon: 'icon-192.png', badgeQ: 'icon-192.png', tag: 'galatagi-quick', data: {url: './?tab=q'}});
+        else try{ new Notification(title, {body: body, icon: 'icon-192.png'}); }catch(e){}
+      });
+    }else{ try{ new Notification(title, {body: body, icon: 'icon-192.png'}); }catch(e){} }
+    return true;
+  }
+  function describeQ(q){ var c = BYKEY[q[0]]; return (c ? c.name : '') + ' ' + q[1] + '㎡ ' + eok(q[3]) + '(−' + q[5] + '%)'; }
+  function checkNewQuick(){
+    if(!DATA || !DATA.quick) return;
+    if(SEEN === null){ SEEN = DATA.quick.map(qid); saveSeen(); syncAlertQ(); return; }  /* 처음엔 지금 있는 걸 전부 '본 것'으로 */
+    var seenSet = {}; SEEN.forEach(function(id){ seenSet[id] = 1; });
+    var cfg = alertCfg();
+    var fresh = DATA.quick.filter(function(q){ return BYKEY[q[0]] && !seenSet[qid(q)] && matchQ(q, cfg); });
+    NEWQ = {}; fresh.forEach(function(q){ NEWQ[qid(q)] = 1; });
+    renderRadar();
+    if(document.body.getAttribute('data-cur') === 'q'){ markSeen(); }
+    else badgeQ(fresh.length);
+    if(!fresh.length || !S.qAlert) { syncAlertQ(); return; }
+    readSWQ().then(function(old){
+      if(old.notifiedVer === DATA.updated) return syncAlertQ();   /* 이 데이터로 이미 알림 보냄(백그라운드에서) */
+      notifyQ('급매 의심 ' + fresh.length + '건 새로 나왔어요', fresh.slice(0, 3).map(describeQ).join(' · ') + (fresh.length > 3 ? ' 외 ' + (fresh.length - 3) + '건' : ''));
+      toast('새 급매 의심 ' + fresh.length + '건 · 🔥 급매 탭에서 확인');
+      return syncAlertQ({notifiedVer: DATA.updated});
+    });
+  }
+  function renderAlertQ(){
+    var b = $('alertBtnQ'), n = $('alertNoteQ');
+    var supported = 'Notification' in window;
+    var perm = supported ? Notification.permission : 'unsupported';
+    b.classList.toggle('on', !!S.qAlert && perm === 'granted');
+    b.textContent = S.qAlert && perm === 'granted' ? '🔔 급매 알림 켜짐 (눌러서 끄기)' : '🔔 실거래 급매 알림 켜기';
+    var cond = (S.qSize === 'all' ? '전체 면적' : S.qSize + '㎡') + (S.qAfford ? ' · 지금 가용자금으로 살 수 있는 것' : '') + (S.qMine ? ' · 내 후보 단지' : '');
+    if(!supported) n.textContent = '이 브라우저는 알림을 지원하지 않습니다. 대신 앱을 열면 🔥 급매 탭에 새 급매 개수가 표시됩니다.';
+    else if(perm === 'denied') n.textContent = '알림이 차단돼 있습니다. 폰 설정 → 앱(또는 브라우저) → 알림에서 이 사이트 알림을 허용해 주세요.';
+    else if(S.qAlert && perm === 'granted') n.textContent = '조건: ' + cond + '. 매주 데이터가 갱신될 때 새로 나온 급매 의심 거래가 있으면 알려드려요. 안드로이드에서 앱으로 설치하면 앱을 안 열어도 알림이 올 수 있지만, 확인 시점은 폰이 정해서 하루 이상 늦을 수 있어요. 앱을 열면 바로 확인합니다.';
+    else n.textContent = '아래 필터(면적·예산·내 후보)에 맞는, 싸게 팔린 실거래가 새로 신고되면 알려드립니다. 지금 나와 있는 매물(호가)은 공개 데이터가 없어 알림을 드릴 수 없어요.';
+  }
+  function registerBgQ(){
+    if(!navigator.serviceWorker) return;
+    navigator.serviceWorker.ready.then(function(reg){
+      if(!reg.periodicSync) return;
+      var go = function(){ return reg.periodicSync.register('quick-check', {minInterval: 12 * 60 * 60 * 1000}).catch(function(){}); };
+      if(navigator.permissions && navigator.permissions.query){
+        navigator.permissions.query({name: 'periodic-background-sync'}).then(function(st){ if(st.state === 'granted') go(); }).catch(go);
+      }else go();
+    }).catch(function(){});
+  }
+  function unregisterBgQ(){
+    if(!navigator.serviceWorker) return;
+    navigator.serviceWorker.ready.then(function(reg){ if(reg.periodicSync) reg.periodicSync.unregister('quick-check').catch(function(){}); }).catch(function(){});
+  }
+  $('alertBtnQ').addEventListener('click', function(){
+    if(!('Notification' in window)){ toast('이 브라우저는 알림을 지원하지 않습니다'); return; }
+    if(S.qAlert && Notification.permission === 'granted'){ S.qAlert = false; persist(); unregisterBgQ(); syncAlertQ(); renderAlertQ(); toast('급매 알림을 껐습니다'); return; }
+    Notification.requestPermission().then(function(p){
+      if(p !== 'granted'){ renderAlertQ(); toast('알림이 허용되지 않았습니다'); return; }
+      S.qAlert = true; persist();
+      if(SEEN === null && DATA && DATA.quick){ SEEN = DATA.quick.map(qid); saveSeen(); }
+      syncAlertQ(); registerBgQ(); renderAlertQ();
+      notifyQ('급매 알림이 켜졌어요', '새 급매 의심 거래가 들어오면 이렇게 알려드릴게요.');
+    });
   });
 
   /* ===== 내 후보 단지 실거래 알림 =====
@@ -1155,7 +1273,7 @@ body.showdet .per{display:block!important}
     b.classList.toggle('on', on);
     b.textContent = on ? '🔔 실거래 알림 켜짐 (눌러서 끄기)' : '🔔 내 후보 단지 실거래 알림 켜기';
     var cnt = mineKeys().length;
-    if(!supported) n.textContent = '이 브라우저는 알림을 지원하지 않습니다. 대신 앱을 열면 🎯 탭에 새 실거래 개수가 표시되고 단지에 NEW가 붙습니다.';
+    if(!supported) n.textContent = '이 브라우저는 알림을 지원하지 않습니다. 대신 앱을 열면 📊 결과 탭에 새 실거래 개수가 표시되고 단지에 NEW가 붙습니다.';
     else if(perm === 'denied') n.textContent = '알림이 차단돼 있습니다. 폰 설정 → 앱(또는 브라우저) → 알림에서 이 사이트 알림을 허용해 주세요.';
     else if(on) n.textContent = '후보 단지 ' + cnt + '곳(면적별)에 새 실거래가 신고되면 알려드려요. 데이터는 매주 월요일 아침에 갱신됩니다. 안드로이드에서 앱으로 설치하면 앱을 안 열어도 알림이 올 수 있지만, 확인 시점은 폰이 정해서 하루 이상 늦을 수 있어요. 앱을 열면 바로 확인합니다.';
     else n.textContent = '후보 단지 ' + cnt + '곳에 새 실거래가 신고되면 알림을 보냅니다. 후보 단지를 추가·삭제하면 알림 대상도 같이 바뀌어요.';
@@ -1172,7 +1290,7 @@ body.showdet .per{display:block!important}
   }
   function unregisterBg(){
     if(!navigator.serviceWorker) return;
-    navigator.serviceWorker.ready.then(function(reg){ if(reg.periodicSync){ reg.periodicSync.unregister('trade-check').catch(function(){}); reg.periodicSync.unregister('quick-check').catch(function(){}); } }).catch(function(){});
+    navigator.serviceWorker.ready.then(function(reg){ if(reg.periodicSync){ reg.periodicSync.unregister('trade-check').catch(function(){}); } }).catch(function(){});
   }
   $('alertBtn').addEventListener('click', function(){
     if(!('Notification' in window)){ toast('이 브라우저는 알림을 지원하지 않습니다'); return; }
@@ -1187,8 +1305,9 @@ body.showdet .per{display:block!important}
   });
 
   function showInfo(msg){ $('dataInfo').textContent = msg; }
-  syncControls(); renderMarks(); refresh(); renderEditor(); renderSlots(); renderAlert();
+  syncControls(); renderMarks(); refresh(); renderEditor(); renderSlots(); renderAlert(); renderAlertQ();
   if(S.tAlert) registerBg();
+  if(S.qAlert) registerBgQ();
   if(fromLink) toast('개인 설정을 불러왔습니다');
   showInfo('실거래 데이터 불러오는 중…');
   if('serviceWorker' in navigator && location.protocol === 'https:'){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
@@ -1199,7 +1318,7 @@ body.showdet .per{display:block!important}
     var changed = false;
     C.forEach(function(c){ if(c.src === 'api'){ c.cd.fb = [c.sLo, c.sHi, c.med]; changed = true; } });
     if(changed) persist();
-    checkNewTrades(); renderAlert();
+    checkNewTrades(); renderAlert(); checkNewQuick();
     showInfo('실거래 ' + (dj.updated || '') + ' 갱신 · ' + (dj.source || '') + ' · 단지 ' + (dj.complexes || []).length.toLocaleString('ko-KR') + '곳' + (dj.quick ? ' · 급매 의심 ' + dj.quick.length + '건' : ''));
   }).catch(function(){
     showInfo('실거래 데이터(data/data.json)를 불러오지 못했습니다. 저장된 값으로 계산합니다.');
