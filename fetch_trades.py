@@ -149,6 +149,23 @@ def quick_deals(deals, today):
     return sorted(out, reverse=True)
 
 
+def growth(h, today):
+    """history(월별 [중앙값, 건수])로 연평균 상승률(%) 계산: 최근 6개월 vs 약 3년 전·5년 전 1년 구간"""
+    def avg(lo_m, hi_m):
+        keys = {f"{ym[:4]}-{ym[4:]}" for ym in months(today, hi_m)} - {f"{ym[:4]}-{ym[4:]}" for ym in months(today, lo_m)}
+        v = [h[k] for k in keys if k in h]
+        n = sum(x[1] for x in v)
+        return (sum(x[0] * x[1] for x in v) / n, n) if n else (None, 0)
+    now, nn = avg(0, 6)
+    if not now:
+        return None, None
+    out = []
+    for lo_m, hi_m, yrs in ((30, 42, 2.75), (48, 60, 4.25)):
+        old, no = avg(lo_m, hi_m)
+        out.append(round(((now / old) ** (1 / yrs) - 1) * 100, 1) if old and no >= 2 and nn >= 2 else None)
+    return out[0], out[1]
+
+
 def summarize(deals, today):
     cut12 = (today - dt.timedelta(days=MONTHS_BACK * 30.5)).isoformat()
     all12 = [d for d in deals if d["date"] >= cut12]
@@ -167,7 +184,14 @@ def summarize(deals, today):
     kept = [d for d in use if abs(d["price"] - med) / med <= OUTLIER] or use
     med = statistics.median(d["price"] for d in kept)
     r = lambda v: round(v, 2)
+    # 1년 지표: 거래 수(취소·1층 제외, 직거래 포함)와 최고가(직거래 제외)
+    cut1y = (today - dt.timedelta(days=365)).isoformat()
+    y1 = [d for d in all12 if d["date"] >= cut1y]
+    y1x = [d for d in y1 if not d["direct"]] or y1
+    top = max(y1x, key=lambda d: d["price"]) if y1x else None
     return {
+        "n1": len(y1),
+        "x1": [top["date"], r(top["price"]), top["floor"]] if top else None,
         "lo": r(min(d["price"] for d in kept)), "hi": r(max(d["price"] for d in kept)), "med": r(med),
         "n": len(kept), "b": basis,
         "last": [kept[0]["date"], r(kept[0]["price"]), kept[0]["floor"]],
@@ -228,6 +252,9 @@ def main():
                 if not sm:
                     continue
                 sm["m"] = [[ym, *h[ym]] for ym in sorted(h)[-SPARK_MONTHS:]]
+                g3, g5 = growth(h, today)
+                if g3 is not None: sm["g3"] = g3
+                if g5 is not None: sm["g5"] = g5
                 g["s"][s] = sm
                 for q in sm["q"]:
                     quick.append([g["k"], s] + q)
