@@ -3,7 +3,7 @@
    - 인터넷이 없을 때 마지막으로 받은 화면·데이터를 보여주고
    - (안드로이드 크롬에 설치한 경우) 하루 한 번쯤 내 후보 단지 새 실거래·새 급매 의심 거래를 확인해 알림을 보낸다.
    항상 최신을 먼저 받고(network-first), 실패하면 저장해 둔 것을 쓴다. */
-const CACHE = 'galatagi-v10';
+const CACHE = 'galatagi-v11';
 const ALERT_CACHE = 'galatagi-alert';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './data/data.json'];
 

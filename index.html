@@ -636,6 +636,8 @@ body.showdet .per{display:block!important}
           <p class="fine">구글 AI Studio(<b>aistudio.google.com/apikey</b>)에서 무료 키를 받아 붙여 넣어 주세요. 유튜브 요약기에 쓰던 키를 그대로 써도 돼요.</p>
           <div class="airow"><input type="password" id="aiKey" placeholder="API 키 붙여 넣기" autocomplete="off" spellcheck="false"><button type="button" id="aiKeySave">저장</button></div>
           <label class="aichk"><input type="checkbox" id="aiAnon"> 보낼 때 대화한 사람 이름을 '참여자1, 2…'로 가리기 <small>(답에는 다시 원래 이름으로 보여요)</small></label>
+          <label class="aimodel">AI 모델 <select id="aiModel"><option value="">키를 저장하면 목록이 떠요</option></select></label>
+          <p class="fine" style="margin:4px 0 8px">기본은 빠르고 저렴한 Flash예요(무료 사용량 안에서 쓸 수 있는 경우가 많아요). Neon·Carbon 같은 상위 모델은 Gemini 앱 구독과 별개로 <b>API 결제</b>를 켜야 써지고, 질문마다 요금이 나가요.</p>
           <button type="button" class="ailink" id="aiKeyDel">저장된 키 지우기</button>
         </details>
       </section>
@@ -2338,12 +2340,24 @@ body.showdet .per{display:block!important}
         var good = ms.filter(function(n){ return /^gemini-[\d.]+-flash$/.test(n); });
         good.sort(function(a, b){ return parseFloat(b.split('-')[1]) - parseFloat(a.split('-')[1]); });
         var pick = good[0] || (ms.indexOf('gemini-flash-latest') >= 0 ? 'gemini-flash-latest' : ms.filter(function(n){ return /flash/.test(n) && !/lite|image|tts|live|audio|embed/.test(n); })[0]) || 'gemini-2.5-flash';
-        try{ localStorage.setItem(AM, pick); }catch(e){}
-        return pick;
+        var skip = /image|tts|live|audio|embed|transcribe|translate|robotics|computer|omni|lyria|veo|imagen|aqa|gemma/i;
+        var list = ms.filter(function(n){ return /^gemini-/.test(n) && !skip.test(n); });
+        try{ localStorage.setItem(AM, gmodel() && list.indexOf(gmodel()) >= 0 ? gmodel() : pick); localStorage.setItem(KEY + '-gmodels', JSON.stringify(list)); }catch(e){}
+        renderModels();
+        return gmodel() || pick;
       });
+    }
+    function renderModels(){
+      var sel = $('aiModel'); if(!sel) return;
+      var list = []; try{ list = JSON.parse(localStorage.getItem(KEY + '-gmodels') || '[]') || []; }catch(e){}
+      if(!list.length){ sel.innerHTML = '<option value="">키를 저장하면 목록이 떠요</option>'; return; }
+      var cur = gmodel();
+      var label = function(n){ return n + (/flash/.test(n) && !/lite/.test(n) ? ' · 빠름·저렴' : /lite/.test(n) ? ' · 가장 가벼움' : /neon|carbon|pro|argon/.test(n) ? ' · 상위(유료 API)' : ''); };
+      sel.innerHTML = list.map(function(n){ return '<option value="' + esc(n) + '"' + (n === cur ? ' selected' : '') + '>' + esc(label(n)) + '</option>'; }).join('');
     }
     function errMsg(e, st){
       var m = (e && e.error && e.error.message) || (e && e.message) || '';
+      if(/billing|paid tier|free tier|not available on the free|FAILED_PRECONDITION/i.test(m) && !/quota/i.test(m)) return '이 모델은 API 결제를 켜야 쓸 수 있어요. 설정에서 Flash 모델을 고르거나, Google AI Studio에서 결제를 켜 주세요.';
       if(st === 429 || /quota|RESOURCE_EXHAUSTED/i.test(m)) return '무료 사용량을 다 썼어요. 1분쯤 뒤에 다시 해 보세요. (하루 한도를 넘었다면 내일 풀려요)';
       if(st === 400 && /API key|API_KEY/i.test(m) || st === 403) return 'API 키가 맞지 않아요. 키를 다시 확인해 주세요.';
       if(st === 404) return '고른 AI 모델을 찾지 못했어요. 키를 다시 저장하면 모델을 새로 골라요.';
@@ -2454,7 +2468,8 @@ body.showdet .per{display:block!important}
         toast('연결됐어요 · ' + m); renderKey(); ocrPending();
       }).catch(function(e){ $('aiKeyState').textContent = errMsg(e, e && e.error && e.error.code); }).then(function(){ $('aiKeySave').disabled = false; });
     });
-    $('aiKeyDel').addEventListener('click', function(){ if(!confirm('이 폰에 저장된 API 키를 지울까요?')) return; try{ localStorage.removeItem(AK); localStorage.removeItem(AM); }catch(e){} renderKey(); });
+    $('aiModel').addEventListener('change', function(){ if(this.value){ try{ localStorage.setItem(AM, this.value); }catch(e){} renderKey(); toast('모델: ' + this.value); } });
+    $('aiKeyDel').addEventListener('click', function(){ if(!confirm('이 폰에 저장된 API 키를 지울까요?')) return; try{ localStorage.removeItem(AK); localStorage.removeItem(AM); localStorage.removeItem(KEY + '-gmodels'); }catch(e){} renderKey(); renderModels(); });
     $('aiKey').addEventListener('focus', function(){ if(/^•/.test(this.value)) this.value = ''; });
     $('aiAnon').addEventListener('change', function(){ OPT.anon = this.checked; saveOpt(); });
     $('aiUse').addEventListener('click', function(e){ var b = e.target.closest('[data-o]'); if(!b) return; var o = b.getAttribute('data-o'); OPT[o] = !OPT[o]; saveOpt(); renderKey(); });
@@ -2462,7 +2477,7 @@ body.showdet .per{display:block!important}
     $('aiSend').addEventListener('click', function(){ ask($('aiQ').value); });
     $('aiQ').addEventListener('keydown', function(e){ if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); ask(this.value); } });
     $('aiClear').addEventListener('click', function(){ if(!HIST.length || !confirm('주고받은 질문과 답을 지울까요? (올린 자료는 그대로예요)')) return; HIST = []; saveHist(); renderLog(); });
-    renderKey(); renderLog(); loadSrc();
+    renderKey(); renderModels(); renderLog(); loadSrc();
   })();
   if('serviceWorker' in navigator && location.protocol === 'https:'){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
   fetch('data/data.json', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(dj){
@@ -2664,6 +2679,8 @@ body[data-cur="ai"] [data-tab="ai"]{display:block!important}
 .airow button,.aisend,.aipick{border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .airow button{padding:0 16px}
 .aichk{display:block;font-size:13px;line-height:1.5;margin:6px 0}
+.aimodel{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-top:8px}
+.aimodel select{flex:1;min-width:0;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;font-size:13px;padding:0 8px}
 .aichk small{color:var(--muted)}
 .aipick{width:100%;height:48px;margin-top:12px;background:var(--accent-soft);color:var(--accent)}
 .aitip{margin:8px 0 0}
