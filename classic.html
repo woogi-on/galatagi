@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>집 살 수 있을까 · 예전 화면</title>
 <meta name="description" content="첫 집이든 갈아타기든, 내 돈과 대출로 어느 아파트까지 살 수 있는지 국토부 실거래가로 계산합니다.">
-<meta name="theme-color" content="#0B7A63">
+<meta name="theme-color" content="#F2F4F6" id="themeColor">
+<script>(function(){var t='light';try{t=localStorage.getItem('galatagi-v2-theme')||'light';}catch(e){}if(t!=='auto')document.documentElement.setAttribute('data-theme',t);})();</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="집살까">
 <link rel="manifest" href="manifest.webmanifest">
@@ -576,6 +577,11 @@ body.showdet .per{display:block!important}
             <button type="button" class="tsw" role="switch" aria-checked="false"><i></i><em>OFF</em></button></div>
           <p class="fine alertNoteT" style="margin:6px 0 0"></p>
         </div>
+      </section>
+
+      <section class="card themecard" data-tab="mg" style="margin-top:16px" aria-label="화면 테마">
+        <div class="swrow"><span><b>🌓 화면 테마</b><small>폰이 다크 모드여도 원하는 색으로 볼 수 있어요</small></span></div>
+        <div class="seg seg3" id="themeSeg" style="margin-top:10px"><button type="button" data-th="light">밝게</button><button type="button" data-th="dark">어둡게</button><button type="button" data-th="auto">폰 설정 따라</button></div>
       </section>
 
       <section class="card edit search" data-tab="mg" style="margin-top:16px" aria-label="단지 검색">
@@ -1913,5 +1919,21 @@ body.showdet .per{display:block!important}
 })();
 </script>
 
+<style>.seg.seg3{grid-template-columns:1fr 1fr 1fr}:root[data-theme="light"]{color-scheme:light}</style>
+<script>
+(function(){
+  var K = 'galatagi-v2-theme', seg = document.getElementById('themeSeg'), meta = document.getElementById('themeColor');
+  function cur(){ try{ return localStorage.getItem(K) || 'light'; }catch(e){ return 'light'; } }
+  function apply(t){
+    if(t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+    var dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    if(meta) meta.setAttribute('content', getComputedStyle(document.body).backgroundColor || (dark ? '#101012' : '#F2F4F6'));
+    if(seg) Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-th') === t); });
+  }
+  if(seg) seg.addEventListener('click', function(e){ var b = e.target.closest('button[data-th]'); if(!b) return; var t = b.getAttribute('data-th'); try{ localStorage.setItem(K, t); }catch(er){} apply(t); });
+  if(window.matchMedia){ var mq = matchMedia('(prefers-color-scheme: dark)'); var on = function(){ if(cur() === 'auto') apply('auto'); }; if(mq.addEventListener) mq.addEventListener('change', on); else if(mq.addListener) mq.addListener(on); }
+  apply(cur());
+})();
+</script>
 </body>
 </html>
