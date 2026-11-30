@@ -798,7 +798,28 @@ body.showdet .per{display:block!important}
     return o;
   }
   var C = [];
-  function rebuild(){ C = CANDS.map(resolve); }
+  function rebuild(){ C = CANDS.map(resolve); assignAreas(); }
+  /* 결과 탭 지역 칩: '당산 59㎡' → '당산', 새로 추가한 단지는 같은 동/구 칩으로 자동 분류 */
+  function assignAreas(){
+    var R = (DATA && DATA.regions) || {}, dongTo = {}, manual = [];
+    var dongOf = function(cx){ return cx ? cx.umd.replace(/\d+가$/, '').replace(/동$/, '') : ''; };
+    var guOf = function(cx){ return cx ? String(R[cx.gu] || '').split(' ').pop().replace(/[구시]$/, '') : ''; };
+    C.forEach(function(o){
+      var g = o.cd.group || '', cx = o.k ? BYKEY[o.k] : null;
+      o._auto = !g || !!(cx && g === (R[cx.gu] || '') + ' ' + cx.umd.replace(/\d+가$/, ''));
+      if(o._auto) return;
+      o.area = g.replace(/\s*\d+(\.\d+)?\s*(㎡|평|m2)?\s*$/i, '').trim() || g;
+      if(manual.indexOf(o.area) < 0) manual.push(o.area);
+      var d = dongOf(cx); if(d && !dongTo[d]) dongTo[d] = o.area;
+    });
+    C.forEach(function(o){
+      if(!o._auto) return;
+      var cx = o.k ? BYKEY[o.k] : null, d = dongOf(cx), gu = guOf(cx), hit = dongTo[d];
+      if(!hit) manual.some(function(a){ var tk = a.split(/[·\s,/]+/); if((d && tk.indexOf(d) >= 0) || (gu && tk.indexOf(gu) >= 0)){ hit = a; return true; } return false; });
+      o.area = hit || d || gu || '기타';
+      if(d && !dongTo[d]) dongTo[d] = o.area;
+    });
+  }
 
   function mid(c){ return S.basis === 'sise' ? c.med : (c.hLo || c.hHi ? (c.hLo + c.hHi)/2 : c.med); }
 
