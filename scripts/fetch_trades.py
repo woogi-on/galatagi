@@ -94,6 +94,7 @@ def parse(xml_bytes):
                 "build": int(text(it, "buildYear") or 0),
                 "cancel": text(it, "cdealType").upper() == "O",
                 "direct": "직거래" in text(it, "dealingGbn"),
+                "jibun": text(it, "jibun"),
                 "lot": lot_of(text(it, "sggCd"), text(it, "umdCd"), text(it, "bonbun"), text(it, "bubun"), text(it, "jibun")),
             })
         except (ValueError, TypeError):
@@ -251,6 +252,8 @@ def main():
             g["_d"].setdefault(size, []).append(d)
             if d.get("lot") and "j" not in g:
                 g["j"] = d["lot"]
+            if d.get("jibun") and "jb" not in g:
+                g["jb"] = d["jibun"]
         for g in groups.values():
             dd = g.pop("_d")
             g["s"] = {}
