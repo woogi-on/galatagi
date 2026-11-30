@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="갈아타기">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
@@ -160,6 +162,18 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
 .erow select{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 4px;font-size:13px}
 .mine{margin-top:16px}
 .mine p{margin:6px 0}
+.qk{display:block;color:var(--short);font-weight:600;font-size:11px;margin-top:2px}
+.radar .tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:8px;font-size:13px}
+.radar .tools label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.radar .chips{margin:0}
+.ql{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+.ql li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;align-items:center}
+.ql li b{font-weight:600}
+.ql .qm{grid-column:1;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.ql .qp{grid-column:2;grid-row:1 / span 2;text-align:right;font-variant-numeric:tabular-nums}
+.ql .qp em{display:block;font-style:normal;color:var(--short);font-weight:700}
+.ql .qp button{margin-top:4px;border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer}
+.ql .qp button[disabled]{border-color:var(--line);color:var(--muted);cursor:default}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:20}
 </style>
 
@@ -254,6 +268,17 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
         </div>
       </section>
 
+      <section class="card radar" style="margin-top:16px" aria-label="급매 레이더">
+        <h2 style="font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 6px;font-weight:600">급매 레이더</h2>
+        <p class="fine" id="qRule" style="margin:0 0 10px"></p>
+        <div class="tools">
+          <div class="chips" id="qSize" role="group" aria-label="면적"></div>
+          <label><input type="checkbox" id="qAfford"> 지금 가용자금으로 살 수 있는 것만</label>
+          <label><input type="checkbox" id="qMine"> 내 후보 단지만</label>
+        </div>
+        <ul class="ql" id="qList"></ul>
+      </section>
+
       <section class="card edit search" style="margin-top:16px" aria-label="단지 검색">
         <h2 style="font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:600">후보 단지 추가</h2>
         <input type="search" id="q" placeholder="단지명이나 동 이름 (예: 현대5차, 사당동)" autocomplete="off">
@@ -293,7 +318,7 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
   var DEF = {house:'지금 집', sale:10, dep:5, credit:0, sellcost:0, buy:8, acq:0.2, acqYM:'2020-01', taxfree:true, leaseYM:'',
     extra:0, gf:0, gH:3, save:0.3, incMe:0.6, incP:0, incG:3, incTable:null,
     mortA:6, mortB:4, newcredit:0, fee:3.3, gT:3, reserve:0.5, rateM:4.5, rateC:4.5,
-    inc:'both', basis:'sise', area:'전체', grp:'tier', t:0};
+    inc:'both', basis:'sise', area:'전체', grp:'tier', t:0, qSize:'all', qAfford:false, qMine:false};
   var S = Object.assign({}, DEF);
   var CANDS = [];   /* 후보 단지: {label, group, size, key | rule:{gu,umd,match,year}, hoga:[lo,hi], sOv, fb:[lo,hi]} */
   var DATA = null, BYKEY = {};
@@ -352,8 +377,8 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
     var t = cx && cx.s[cd.size];
     var h = cd.hoga || [0, 0];
     var o = {cd:cd, area:cd.group || '기타', name:cd.label || (cx && cx.name) || '이름 없음', year:(cx && cx.build) || cd.year || '', size:cd.size,
-      hLo:+h[0] || 0, hHi:+h[1] || +h[0] || 0, latest:null, monthly:[], n:null, basis:'', src:'api'};
-    if(t){ o.sLo = t.lo; o.sHi = t.hi; o.med = t.med; o.n = t.n; o.basis = t.b === '6m' ? '최근 6개월' : '최근 5건'; o.latest = t.last; o.monthly = t.m; }
+      hLo:+h[0] || 0, hHi:+h[1] || +h[0] || 0, k:(cx && cx.k) || null, latest:null, monthly:[], n:null, basis:'', src:'api'};
+    if(t){ o.sLo = t.lo; o.sHi = t.hi; o.med = t.med; o.n = t.n; o.basis = t.b === '6m' ? '최근 6개월' : '최근 5건'; o.latest = t.last; o.monthly = t.m; o.quick = t.q || []; }
     else if(cd.fb){ o.sLo = cd.fb[0]; o.sHi = cd.fb[1]; o.med = cd.fb[2] != null ? cd.fb[2] : (cd.fb[0] + cd.fb[1]) / 2; o.src = 'fb'; }
     else { o.sLo = o.sHi = o.med = (o.hLo + o.hHi) / 2; o.src = 'none'; }
     if(cd.sOv != null && cd.sOv !== ''){ o.sLo = o.sHi = o.med = +cd.sOv; o.src = 'manual'; }
@@ -441,10 +466,10 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
   function spark(ms){
     if(!ms || ms.length < 2) return '';
     var v = ms.map(function(m){ return m[1]; });
-    var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), W = 84, H = 18;
+    var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), W = 110, H = 18;
     var pts = v.map(function(y, i){ return (i / (v.length - 1) * W).toFixed(1) + ',' + (hi === lo ? H/2 : (H - 2 - (y - lo) / (hi - lo) * (H - 4))).toFixed(1); }).join(' ');
     var tip = ms.map(function(m){ return m[0] + ' ' + r2(m[1]) + '억(' + m[2] + '건)'; }).join('\n');
-    return '<svg class="spk" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="월별 실거래 중앙값 추이"><title>' + esc(tip) + '</title><polyline points="' + pts + '" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+    return '<svg class="spk" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="월별 실거래 중앙값 추이"><title>' + esc(tip) + '</title><polyline points="' + pts + '" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> <small>' + esc(ms[0][0].replace('-', '.')) + '~</small>';
   }
 
   function render(){
@@ -567,6 +592,10 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
         : c.src === 'manual' ? '<span class="trd">실거래 직접 입력값 사용</span>'
         : c.src === 'fb' ? '<span class="tr0">최근 12개월 거래 없음 · 저장된 이전 값 사용</span>'
         : '<span class="tr0">' + (DATA ? '최근 12개월 거래 없음 · ' : '') + (c.hLo || c.hHi ? '호가로 대신 계산' : '가격 없음 · 편집에서 입력') + '</span>';
+      if(c.quick && c.quick.length){
+        var q0 = c.quick[0];
+        tr += '<span class="qk">급매 의심 ' + c.quick.length + '건 · ' + esc(q0[0]) + ' ' + eok(q0[1]) + '(' + q0[2] + '층, 기준 ' + eok(q0[4]) + ' 대비 −' + q0[3] + '%)</span>';
+      }
       html += '<div class="row ' + pl.status + '">' +
         '<div class="who"><b>' + esc(c.name) + '</b><span>' + meta + '</span>' + tr +
           '<span class="px">기준 ' + eok(mid(c)) + (S.t > 0 ? ' → ' + dateAfter(S.t) + ' 예상 ' + eok(price(c, S.t)) : '') + '</span>' +
@@ -577,7 +606,47 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
     });
     html += '<div class="fline" style="--f:' + fr + '"></div>';
     $('rows').innerHTML = html;
+    renderRadar();
   }
+
+  /* 급매 레이더: 최근 3개월, 같은 단지·면적 최근 12개월 다른 거래 중앙값보다 10~35% 싼 중개거래 */
+  function needFor(p){ return Math.max(p * (1 + S.fee/100) - (p < CAP ? S.mortA : S.mortB) - S.newcredit, 0); }
+  function renderRadar(){
+    var box = $('qList');
+    if(!DATA || !DATA.quick){ $('qRule').textContent = '실거래 데이터를 불러오면 최근 급매 의심 거래가 여기에 나옵니다.'; box.innerHTML = ''; $('qSize').innerHTML = ''; return; }
+    var rule = DATA.quickRule || {days:92, min:0.1, max:0.35};
+    $('qRule').textContent = '최근 ' + Math.round(rule.days / 30) + '개월 중개거래 중, 같은 단지·면적의 최근 12개월 다른 거래 중앙값보다 ' + Math.round(rule.min*100) + '~' + Math.round(rule.max*100) + '% 싸게 팔린 거래입니다(직거래·1층·해제 거래 제외). 저층·비확장·급한 사정 등 이유가 있을 수 있으니 참고용으로만 보세요.';
+    var sizes = ['all'].concat(DATA.sizes || []);
+    $('qSize').innerHTML = sizes.map(function(z){ return '<button type="button" data-z="' + z + '" aria-pressed="' + (S.qSize === z) + '">' + (z === 'all' ? '전체 면적' : z + '㎡') + '</button>'; }).join('');
+    $('qAfford').checked = !!S.qAfford; $('qMine').checked = !!S.qMine;
+    var F = fund(S.t), R = DATA.regions || {};
+    var mine = {}; C.forEach(function(c){ if(c.k) mine[c.k + '|' + c.size] = true; });
+    var list = DATA.quick.filter(function(q){
+      if(S.qSize !== 'all' && q[1] !== S.qSize) return false;
+      if(S.qAfford && needFor(q[3]) > F) return false;
+      if(S.qMine && !mine[q[0] + '|' + q[1]]) return false;
+      return !!BYKEY[q[0]];
+    });
+    var total = list.length;
+    list = list.slice(0, 80);
+    if(!total){ box.innerHTML = '<li><span class="qm">조건에 맞는 급매 의심 거래가 없습니다.</span></li>'; return; }
+    box.innerHTML = list.map(function(q){
+      var c = BYKEY[q[0]], has = CANDS.some(function(x){ return x.key === q[0] && x.size === q[1]; }) || mine[q[0] + '|' + q[1]];
+      return '<li><b>' + esc(c.name) + ' <span style="font-weight:400;color:var(--muted)">' + q[1] + '㎡</span></b>' +
+        '<div class="qp"><em>−' + q[5] + '%</em>' + eok(q[3]) + '<br><button type="button" data-qk="' + esc(q[0]) + '" data-qs="' + q[1] + '"' + (has ? ' disabled' : '') + '>' + (has ? '후보에 있음' : '+ 후보') + '</button></div>' +
+        '<span class="qm">' + esc((R[c.gu] || '') + ' ' + c.umd) + ' · ' + esc(q[2]) + ' · ' + q[4] + '층 · 기준 ' + eok(q[6]) + ' · 필요현금 ' + eok(needFor(q[3])) + '</span></li>';
+    }).join('') + (total > list.length ? '<li><span class="qm">외 ' + (total - list.length) + '건 · 면적이나 예산 필터로 좁혀보세요.</span></li>' : '');
+  }
+  $('qSize').addEventListener('click', function(e){ var z = e.target.getAttribute('data-z'); if(!z) return; S.qSize = z; persist(); renderRadar(); });
+  $('qAfford').addEventListener('change', function(e){ S.qAfford = e.target.checked; persist(); renderRadar(); });
+  $('qMine').addEventListener('change', function(e){ S.qMine = e.target.checked; persist(); renderRadar(); });
+  $('qList').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-qk]'); if(!b || b.disabled) return;
+    var c = BYKEY[b.getAttribute('data-qk')]; if(!c) return;
+    CANDS.push({key:c.k, size:b.getAttribute('data-qs'), label:c.name, group:((DATA.regions || {})[c.gu] || '') + ' ' + c.umd.replace(/\d+가$/, ''), hoga:[0, 0]});
+    persist(); refresh(); renderEditor(); renderResults();
+    toast(c.name + ' 후보에 추가');
+  });
 
   function renderChips(){
     var areas = ['전체'];
@@ -742,7 +811,7 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
     var changed = false;
     C.forEach(function(c){ if(c.src === 'api'){ c.cd.fb = [c.sLo, c.sHi, c.med]; changed = true; } });
     if(changed) persist();
-    showInfo('실거래 ' + (dj.updated || '') + ' 갱신 · ' + (dj.source || '') + ' · 단지 ' + (dj.complexes || []).length.toLocaleString('ko-KR') + '곳');
+    showInfo('실거래 ' + (dj.updated || '') + ' 갱신 · ' + (dj.source || '') + ' · 단지 ' + (dj.complexes || []).length.toLocaleString('ko-KR') + '곳' + (dj.quick ? ' · 급매 의심 ' + dj.quick.length + '건' : ''));
   }).catch(function(){
     showInfo('실거래 데이터(data/data.json)를 불러오지 못했습니다. 저장된 값으로 계산합니다.');
   });
