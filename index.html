@@ -546,12 +546,7 @@ body.showdet .per{display:block!important}
         </div>
         <details class="fx" id="fxBox">
           <summary>상세 필터 <span id="fxCnt"></span></summary>
-          <div class="fxrow"><span>가격</span><div class="fxprice"><input type="number" id="fPmin" inputmode="decimal" step="0.5" min="0" placeholder="최소"><em>억 ~</em><input type="number" id="fPmax" inputmode="decimal" step="0.5" min="0" placeholder="최대"><em>억</em></div></div>
-          <div class="fxrow"><span>세대수</span><div class="chips" data-fx="fHH" data-opts="0:전체|300:300+|500:500+|1000:1000+|2000:2000+"></div></div>
-          <div class="fxrow"><span>입주</span><div class="chips" data-fx="fAge" data-opts="all:전체|5:5년 이내|10:10년 이내|20:20년 이내|o20:20년 넘음|o30:30년 넘음"></div></div>
-          <div class="fxrow"><span>용적률</span><div class="chips" data-fx="fFar" data-opts="0:전체|180:180% 이하|200:200% 이하|250:250% 이하|300:300% 이하"></div></div>
-          <div class="fxrow"><span>건폐율</span><div class="chips" data-fx="fBcr" data-opts="0:전체|15:15% 이하|20:20% 이하|25:25% 이하|30:30% 이하"></div></div>
-          <div class="fxrow"><span>전세가율</span><div class="chips" data-fx="fJr" data-opts="0:전체|40:40%+|50:50%+|60:60%+|70:70%+"></div></div>
+          <div id="fxBody"></div>
           <p class="fine" id="fxNote" style="margin:6px 0 0"></p>
           <button type="button" class="ailink" id="fxReset">필터 초기화</button>
         </details>
@@ -755,7 +750,7 @@ body.showdet .per{display:block!important}
   var DEF = {house:'지금 집', sale:10, dep:5, credit:0, sellcost:0, buy:8, acq:0.2, acqYM:'2020-01', taxfree:true, leaseYM:'',
     extra:0, gf:0, gH:3, save:0.3, saveG:0,
     mortA:6, mortB:4, newcredit:0, fee:3.3, gT:3, reserve:0.5, rateM:4.5, rateC:4.5,
-    mode:'own', myDep:0, ltvF:70, ltvN:40, lifeFirst:true, firstTax:true, inc:'both', basis:'sise', area:'전체', grp:'tier', t:0, qSize:'all', qAfford:false, qMine:false, qAlert:false, tAlert:false, qRegion:'all', qText:'', fRegion:'seoul', fText:'', fSize:'all', fAfford:false, fSort:'price', fPmin:'', fPmax:'', fHH:0, fAge:'all', fFar:0, fBcr:0, fJr:0, calc:null};
+    mode:'own', myDep:0, ltvF:70, ltvN:40, lifeFirst:true, firstTax:true, inc:'both', basis:'sise', area:'전체', grp:'tier', t:0, qSize:'all', qAfford:false, qMine:false, qAlert:false, tAlert:false, qRegion:'all', qText:'', fRegion:'seoul', fText:'', fSize:'all', fAfford:false, fSort:'price', fPmin:'', fPmax:'', fHH:'', fHHmax:'', fAmin:'', fAmax:'', fFarMin:'', fFarMax:'', fBcrMin:'', fBcrMax:'', fJr:'', fJrMax:'', calc:null};
   var S = Object.assign({}, DEF);
   var CANDS = [];
   var LISTINGS = [];  /* 내가 넣은 매물: {rk, label, size, floor, price, memo, at} */   /* 후보 단지: {label, group, size, key | rule:{gu,umd,match,year}, hoga:[lo,hi], sOv, fb:[lo,hi]} */
@@ -766,6 +761,11 @@ body.showdet .per{display:block!important}
   function load(obj){
     if(!obj || typeof obj !== 'object') return false;
     if(obj.S) S = Object.assign({}, DEF, obj.S, {t:0, area:'전체'});
+    /* 예전 상세 필터(칩) 값을 범위 값으로 옮김 */
+    if(obj.S && 'fFar' in obj.S){ if(+obj.S.fFar && S.fFarMax === '') S.fFarMax = +obj.S.fFar; delete S.fFar; }
+    if(obj.S && 'fBcr' in obj.S){ if(+obj.S.fBcr && S.fBcrMax === '') S.fBcrMax = +obj.S.fBcr; delete S.fBcr; }
+    if(obj.S && 'fAge' in obj.S){ var ag = String(obj.S.fAge || 'all'); if(ag !== 'all' && S.fAmin === '' && S.fAmax === ''){ if(ag.charAt(0) === 'o') S.fAmin = +ag.slice(1) + 1; else S.fAmax = +ag; } delete S.fAge; }
+    ['fHH', 'fJr'].forEach(function(k){ if(S[k] === 0 || S[k] === '0') S[k] = ''; });
     if(Array.isArray(obj.CANDS)) CANDS = obj.CANDS.filter(function(c){ return c && (c.key || c.rule); });
     LISTINGS = Array.isArray(obj.LISTINGS) ? obj.LISTINGS.filter(function(x){ return x && x.rk && x.price > 0; }) : [];
     return true;
@@ -1148,7 +1148,7 @@ body.showdet .per{display:block!important}
     if(sel.value !== S.fRegion) sel.value = S.fRegion;
     if(sel.value !== S.fRegion){ S.fRegion = 'all'; sel.value = 'all'; }
     if(document.activeElement !== $('fText')) $('fText').value = S.fText || '';
-    $('fSize').innerHTML = ['all'].concat(DATA.sizes || []).map(function(z){ return '<button type="button" data-z="' + z + '" aria-pressed="' + (S.fSize === z) + '">' + (z === 'all' ? '전체 면적' : z + '㎡') + '</button>'; }).join('');
+    $('fSize').innerHTML = ['all'].concat(DATA.sizes || []).map(function(z){ return '<button type="button" data-z="' + z + '" aria-pressed="' + (S.fSize === z) + '">' + (z === 'all' ? '전체 면적' : z + '㎡' + pyeong(z)) + '</button>'; }).join('');
     $('fAfford').checked = !!S.fAfford; $('fSort').value = S.fSort || 'price'; renderFx();
     var F = fund(S.t), qt = norm(S.fText || ''), rows = [];
     DATA.complexes.forEach(function(c){
@@ -1187,22 +1187,40 @@ body.showdet .per{display:block!important}
     var rest = rows.length - Math.min(fLimit, rows.length);
     $('fMore').hidden = rest <= 0; $('fMore').textContent = '더 보기 (' + rest.toLocaleString('ko-KR') + '개 남음)';
   }
+  var PY = {'39':16, '49':20, '59':25, '74':30, '84':34, '101':40, '114':45, '134':52};
+  function pyeong(z){ var p = PY[z] || Math.round(+z * 0.4); return p ? '<small class="py">' + p + '평</small>' : ''; }
   function setF(k, v){ S[k] = v; fLimit = 50; persist(); renderFinder(); }
   /* 상세 필터 (호갱노노식): 세대수·입주년차·용적률·건폐율·전세가율·가격 */
   function ageOf(c){ var y = c.ud ? +c.ud.slice(0, 4) : c.build; return y ? new Date().getFullYear() - y + 1 : null; }
-  function fxOn(){ return !!(S.fPmin || S.fPmax || +S.fHH || (S.fAge && S.fAge !== 'all') || +S.fFar || +S.fBcr || +S.fJr); }
+  /* 상세 필터: 입력 탭처럼 숫자 칸 + 슬라이더. 범위(lo~hi)는 이상·이하·사이 모두 가능. ''=제한 없음, 슬라이더를 끝까지 밀면 제한 없음 */
+  var FX = [
+    {lab:'가격', unit:'억', min:0, max:30, step:0.5, lo:'fPmin', hi:'fPmax'},
+    {lab:'세대수', unit:'세대', min:0, max:3000, step:100, lo:'fHH', hi:'fHHmax'},
+    {lab:'입주 연차', unit:'년차', min:0, max:40, step:1, lo:'fAmin', hi:'fAmax'},
+    {lab:'용적률', unit:'%', min:100, max:400, step:10, lo:'fFarMin', hi:'fFarMax'},
+    {lab:'건폐율', unit:'%', min:5, max:60, step:1, lo:'fBcrMin', hi:'fBcrMax'},
+    {lab:'전세가율', unit:'%', min:0, max:90, step:5, lo:'fJr', hi:'fJrMax'}
+  ];
+  function fv(k){ var v = S[k]; return (v === '' || v == null || isNaN(+v)) ? null : +v; }
+  function fxCount(){ return FX.filter(function(f){ return fv(f.lo) != null || (f.hi && fv(f.hi) != null); }).length; }
+  function fxOn(){ return fxCount() > 0; }
+  function inRange(x, lo, hi){
+    var a = fv(lo), b = hi ? fv(hi) : null;
+    if(a == null && b == null) return true;
+    if(x == null || isNaN(x)) return false;
+    return (a == null || x >= a) && (b == null || x <= b);
+  }
   function fxPass(c, p, jr){
-    if(S.fPmin !== '' && S.fPmin != null && p < +S.fPmin) return false;
-    if(S.fPmax !== '' && S.fPmax != null && +S.fPmax > 0 && p > +S.fPmax) return false;
-    if(+S.fHH && !(c.hh >= +S.fHH)) return false;
-    if(S.fAge && S.fAge !== 'all'){
-      var a = ageOf(c); if(a == null) return false;
-      if(S.fAge.charAt(0) === 'o'){ if(a <= +S.fAge.slice(1)) return false; } else if(a > +S.fAge) return false;
-    }
-    if(+S.fFar && !(c.far && c.far <= +S.fFar)) return false;
-    if(+S.fBcr && !(c.bcr && c.bcr <= +S.fBcr)) return false;
-    if(+S.fJr && !(jr && jr >= +S.fJr)) return false;
-    return true;
+    return inRange(p, 'fPmin', 'fPmax') && inRange(c.hh || null, 'fHH', 'fHHmax') && inRange(ageOf(c), 'fAmin', 'fAmax') &&
+      inRange(c.far || null, 'fFarMin', 'fFarMax') && inRange(c.bcr || null, 'fBcrMin', 'fBcrMax') && inRange(jr, 'fJr', 'fJrMax');
+  }
+  function fxFmt(n){ return (Math.round(n * 100) / 100).toLocaleString('ko-KR'); }
+  function fxLabel(f){
+    var a = fv(f.lo), b = f.hi ? fv(f.hi) : null, u = f.unit;
+    if(a == null && b == null) return '전체';
+    if(b == null) return fxFmt(a) + u + ' 이상';
+    if(a == null) return fxFmt(b) + u + ' 이하';
+    return fxFmt(a) + ' ~ ' + fxFmt(b) + u;
   }
   function fxTags(c, r){
     var a = ageOf(c), tg = [];
@@ -1213,32 +1231,73 @@ body.showdet .per{display:block!important}
     if(r.jr) tg.push('전세가율 ' + Math.round(r.jr) + '%' + (r.t.js ? '(전세 ' + eok(r.t.js) + ')' : ''));
     return tg.length ? '<span class="fxtags">' + tg.map(esc).join(' · ') + '</span><br>' : '';
   }
-  function renderFx(){
-    Array.prototype.forEach.call(document.querySelectorAll('#fxBox [data-fx]'), function(g){
-      var k = g.getAttribute('data-fx'), cur = String(S[k] == null ? '' : S[k]);
-      g.innerHTML = g.getAttribute('data-opts').split('|').map(function(o){ var v = o.split(':')[0], l = o.split(':')[1]; return '<button type="button" data-v="' + v + '" aria-pressed="' + (cur === v || ((cur === '' || cur === 'undefined') && (v === '0' || v === 'all'))) + '">' + l + '</button>'; }).join('');
+  /* 한 줄 슬라이더에 손잡이 두 개(왼쪽=최소, 오른쪽=최대) + 직접 입력 숫자 칸 */
+  function fxNb(f, k, lo){
+    return '<span class="nb"><input type="number" data-fk="' + k + '" inputmode="decimal" step="' + f.step + '" min="0" placeholder="' + (lo ? '최소' : '최대') + '" aria-label="' + f.lab + (lo ? ' 최소' : ' 최대') + '"><em>' + f.unit + '</em></span>';
+  }
+  function fxSl(f, k, lo){
+    return '<input type="range" data-fr="' + k + '" data-side="' + (lo ? 'lo' : 'hi') + '" min="' + f.min + '" max="' + f.max + '" step="' + f.step + '" aria-label="' + f.lab + (lo ? ' 최소' : ' 최대') + ' 손잡이">';
+  }
+  function buildFx(){
+    $('fxBody').innerHTML = FX.map(function(f, i){
+      return '<div class="fxs" data-i="' + i + '"><label><span>' + f.lab + '</span><output></output></label>' +
+        '<div class="fxnums">' + fxNb(f, f.lo, true) + '<b>~</b>' + fxNb(f, f.hi, false) + '</div>' +
+        '<div class="fxdual"><div class="trk"><i></i></div>' + fxSl(f, f.lo, true) + fxSl(f, f.hi, false) + '</div></div>';
+    }).join('');
+  }
+  function syncFx(){
+    if(!$('fxBody').firstChild) buildFx();
+    FX.forEach(function(f, i){
+      var row = $('fxBody').querySelector('[data-i="' + i + '"]');
+      row.querySelector('output').textContent = fxLabel(f);
+      row.classList.toggle('on', fxLabel(f) !== '전체');
+      var pos = {};
+      [f.lo, f.hi].forEach(function(k){
+        var v = fv(k), lo = k === f.lo, nb = row.querySelector('[data-fk="' + k + '"]'), sl = row.querySelector('[data-fr="' + k + '"]');
+        if(document.activeElement !== nb) nb.value = v == null ? '' : v;
+        var sv = v == null ? (lo ? f.min : f.max) : Math.max(f.min, Math.min(f.max, v));
+        if(document.activeElement !== sl) sl.value = sv;
+        pos[lo ? 'a' : 'b'] = (sv - f.min) / (f.max - f.min);
+      });
+      var fill = row.querySelector('.trk i');
+      fill.style.left = (pos.a * 100) + '%'; fill.style.right = ((1 - pos.b) * 100) + '%';
+      /* 두 손잡이가 오른쪽 끝에서 겹치면 최소 손잡이를 위로 올려 잡을 수 있게 */
+      row.querySelector('[data-side="lo"]').style.zIndex = pos.a > 0.5 ? 3 : 1;
     });
-    if(document.activeElement !== $('fPmin')) $('fPmin').value = S.fPmin || '';
-    if(document.activeElement !== $('fPmax')) $('fPmax').value = S.fPmax || '';
-    var n = [S.fPmin || S.fPmax, +S.fHH, S.fAge && S.fAge !== 'all', +S.fFar, +S.fBcr, +S.fJr].filter(Boolean).length;
+  }
+  function renderFx(){
+    syncFx();
+    var n = fxCount();
     $('fxCnt').textContent = n ? n + '개 적용' : '';
     if(DATA){
       var all = DATA.complexes.length, has = function(f){ return DATA.complexes.filter(function(c){ return c[f]; }).length; };
       var js = DATA.complexes.filter(function(c){ return Object.keys(c.s).some(function(z){ return c.s[z].js; }); }).length;
-      $('fxNote').textContent = '정보가 있는 단지: 세대수 ' + has('hh') + ' · 용적률 ' + has('far') + ' · 전세 ' + js + ' / 전체 ' + all + '곳. 필터를 켜면 그 정보가 없는 단지는 빠져요. 입주년차는 사용승인일(없으면 건축년도) 기준이에요.';
+      $('fxNote').textContent = '정보가 있는 단지: 세대수 ' + has('hh') + ' · 용적률 ' + has('far') + ' · 전세 ' + js + ' / 전체 ' + all + '곳. 필터를 켜면 그 정보가 없는 단지는 빠져요. 입주 연차는 사용승인일(없으면 건축년도) 기준이에요. 슬라이더를 끝까지 밀면 제한 없음, 더 큰 값은 숫자 칸에 직접 넣으면 돼요.';
     }
   }
-  $('fxBox').addEventListener('click', function(e){
-    var b = e.target.closest('[data-v]'); if(!b) return;
-    var g = b.closest('[data-fx]'), k = g.getAttribute('data-fx'), v = b.getAttribute('data-v');
-    S[k] = k === 'fAge' ? v : +v; fLimit = 50; persist(); renderFinder();
+  var fxTimer = null;
+  function fxApply(){ fLimit = 50; persist(); clearTimeout(fxTimer); fxTimer = setTimeout(renderFinder, 120); syncFx(); var n = fxCount(); $('fxCnt').textContent = n ? n + '개 적용' : ''; }
+  $('fxBody').addEventListener('input', function(e){
+    var t = e.target, row = t.closest('[data-i]'); if(!row) return;
+    var f = FX[+row.getAttribute('data-i')];
+    if(t.hasAttribute('data-fr')){
+      var k = t.getAttribute('data-fr'), lo = t.getAttribute('data-side') === 'lo', v = +t.value;
+      S[k] = (lo ? v <= f.min : v >= f.max) ? '' : v;
+      if(f.hi){   /* 최소가 최대를 넘으면 같이 밀어줌 */
+        var a = fv(f.lo), b = fv(f.hi);
+        if(a != null && b != null && a > b){ if(lo) S[f.hi] = a; else S[f.lo] = b; }
+        if(fv(f.hi) != null && fv(f.hi) >= f.max) S[f.hi] = '';   /* 끝까지 밀린 손잡이는 '제한 없음' */
+        if(fv(f.lo) != null && fv(f.lo) <= f.min) S[f.lo] = '';
+      }
+    } else if(t.hasAttribute('data-fk')){
+      S[t.getAttribute('data-fk')] = t.value === '' ? '' : +t.value;
+    }
+    fxApply();
   });
-  $('fPmin').addEventListener('input', function(){ setF('fPmin', this.value); });
-  $('fPmax').addEventListener('input', function(){ setF('fPmax', this.value); });
-  $('fxReset').addEventListener('click', function(){ S.fPmin = ''; S.fPmax = ''; S.fHH = 0; S.fAge = 'all'; S.fFar = 0; S.fBcr = 0; S.fJr = 0; fLimit = 50; persist(); renderFinder(); });
+  $('fxReset').addEventListener('click', function(){ FX.forEach(function(f){ S[f.lo] = ''; if(f.hi) S[f.hi] = ''; }); fLimit = 50; persist(); renderFinder(); });
   $('fRegion').addEventListener('change', function(e){ setF('fRegion', e.target.value); });
   $('fText').addEventListener('input', function(e){ setF('fText', e.target.value); });
-  $('fSize').addEventListener('click', function(e){ var z = e.target.getAttribute('data-z'); if(z) setF('fSize', z); });
+  $('fSize').addEventListener('click', function(e){ var b = e.target.closest('[data-z]'), z = b && b.getAttribute('data-z'); if(z) setF('fSize', z); });
   $('fAfford').addEventListener('change', function(e){ setF('fAfford', e.target.checked); });
   $('fSort').addEventListener('change', function(e){ setF('fSort', e.target.value); });
   $('fMore').addEventListener('click', function(){ fLimit += 50; renderFinder(); });
@@ -1258,7 +1317,7 @@ body.showdet .per{display:block!important}
     var rule = DATA.quickRule || {days:92, min:0.1, max:0.35};
     $('qRule').textContent = '최근 ' + Math.round(rule.days / 30) + '개월 중개거래 중, 같은 단지·면적의 최근 12개월 다른 거래 중앙값보다 ' + Math.round(rule.min*100) + '~' + Math.round(rule.max*100) + '% 싸게 팔린 거래입니다(직거래·1층·해제 거래 제외). 저층·비확장·급한 사정 등 이유가 있을 수 있으니 참고용으로만 보세요.';
     var sizes = ['all'].concat(DATA.sizes || []);
-    $('qSize').innerHTML = sizes.map(function(z){ return '<button type="button" data-z="' + z + '" aria-pressed="' + (S.qSize === z) + '">' + (z === 'all' ? '전체 면적' : z + '㎡') + '</button>'; }).join('');
+    $('qSize').innerHTML = sizes.map(function(z){ return '<button type="button" data-z="' + z + '" aria-pressed="' + (S.qSize === z) + '">' + (z === 'all' ? '전체 면적' : z + '㎡' + pyeong(z)) + '</button>'; }).join('');
     $('qAfford').checked = !!S.qAfford; $('qMine').checked = !!S.qMine;
     var F = fund(S.t), R = DATA.regions || {};
     /* 지역 목록: 서울은 구, 경기는 시 */
@@ -1294,7 +1353,7 @@ body.showdet .per{display:block!important}
         '<span class="qm">' + esc((R[c.gu] || '') + ' ' + c.umd) + ' · ' + esc(q[2]) + ' · ' + q[4] + '층 · 기준 ' + eok(q[6]) + ' · 필요현금 ' + eok(needFor(q[3])) + '</span></li>';
     }).join('') + (total > list.length ? '<li><span class="qm">외 ' + (total - list.length) + '건 · 지역·면적·예산 조건으로 좁혀보세요.</span></li>' : '');
   }
-  $('qSize').addEventListener('click', function(e){ var z = e.target.getAttribute('data-z'); if(!z) return; S.qSize = z; persist(); renderRadar(); syncAlertQ(); });
+  $('qSize').addEventListener('click', function(e){ var b = e.target.closest('[data-z]'), z = b && b.getAttribute('data-z'); if(!z) return; S.qSize = z; persist(); renderRadar(); syncAlertQ(); });
   $('qAfford').addEventListener('change', function(e){ S.qAfford = e.target.checked; persist(); renderRadar(); syncAlertQ(); });
   $('qMine').addEventListener('change', function(e){ S.qMine = e.target.checked; persist(); renderRadar(); syncAlertQ(); });
   /* 단지(k)·면적(size)에 해당하는 후보를 지움. 검색으로 넣은 것과 이름 규칙으로 연결된 것 모두 */
@@ -1469,7 +1528,7 @@ body.showdet .per{display:block!important}
     if(q.length < 1){ out.innerHTML = ''; return; }
     var R = DATA.regions || {};
     var hits = DATA.complexes.filter(function(c){ return norm(c.name).indexOf(q) >= 0 || norm(c.umd).indexOf(q) >= 0 || norm(R[c.gu] || '').indexOf(q) >= 0; }).slice(0, 40);
-    if(!hits.length){ out.innerHTML = '<li><span>최근 12개월 59·84㎡ 거래가 있는 단지 중 찾지 못했습니다.</span></li>'; return; }
+    if(!hits.length){ out.innerHTML = '<li><span>최근 12개월 거래가 있는 단지 중 찾지 못했습니다.</span></li>'; return; }
     out.innerHTML = hits.map(function(c){
       var btns = Object.keys(c.s).map(function(sz){
         var t = c.s[sz], has = C.some(function(x){ return x.size === sz && (x.cd.key === c.k || x.k === c.k); });
@@ -2294,6 +2353,28 @@ body[data-cur="q"] .listings,body[data-cur="q"] .radar{margin-top:0!important}
 .fxprice input{width:80px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 8px;font:inherit;font-size:14px}
 .fxprice em{font-style:normal;font-size:13px;color:var(--muted)}
 .fxtags{color:var(--fg);font-size:12px}
+.fxs{padding:10px 0 8px;border-top:1px solid var(--line)}
+.fxs label{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.fxs output{color:var(--fg);font-variant-numeric:tabular-nums}
+.fxs.on output{color:var(--accent)}
+.fxnums{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.fxnums b{color:var(--muted);font-weight:400}
+.fxnums .nb{display:flex;align-items:center;gap:4px;flex:1;min-width:0}
+.fxnums .nb input{width:100%;min-width:0;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 8px;font:inherit;font-size:14px}
+.fxnums .nb em{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap}
+.fxdual{position:relative;height:36px;margin:0 2px}
+.fxdual .trk{position:absolute;left:12px;right:12px;top:16px;height:4px;border-radius:2px;background:var(--line)}
+.fxdual .trk i{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--accent)}
+.fxs:not(.on) .fxdual .trk i{background:var(--hatch)}
+.fxdual input[type=range]{position:absolute;left:0;top:0;width:100%;height:36px;margin:0;padding:0;background:transparent;-webkit-appearance:none;appearance:none;pointer-events:none;z-index:2}
+.fxdual input[type=range]::-webkit-slider-runnable-track{background:transparent;height:36px;border:0}
+.fxdual input[type=range]::-moz-range-track{background:transparent;border:0}
+.fxdual input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:24px;height:24px;margin-top:6px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:pointer}
+.fxdual input[type=range]::-moz-range-thumb{pointer-events:auto;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:pointer}
+.chips .py{font-size:11px;font-weight:500;margin-left:3px;opacity:.75}
+#fSize,#qSize{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+#fSize::-webkit-scrollbar,#qSize::-webkit-scrollbar{display:none}
+#fSize button,#qSize button{flex:none;white-space:nowrap}
 .fx .ailink{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;padding:6px 0 8px;cursor:pointer}
 </style>
 </body>

@@ -19,11 +19,13 @@ BLD_RECAP = ["https://apis.data.go.kr/1613000/BldRgstHubService/getBrRecapTitleI
              "https://apis.data.go.kr/1613000/BldRgstService_v2/getBrRecapTitleInfo"]
 BLD_TITLE = ["https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo",
              "https://apis.data.go.kr/1613000/BldRgstService_v2/getBrTitleInfo"]
-APT_LIST = ["https://apis.data.go.kr/1613000/AptListService3/getSigunguAptList3",
+APT_LIST = ["https://apis.data.go.kr/1613000/AptListService4/getSigunguAptList4",
+            "https://apis.data.go.kr/1613000/AptListService3/getSigunguAptList3",
             "https://apis.data.go.kr/1613000/AptListServiceV3/getSigunguAptListV3",
             "https://apis.data.go.kr/1613000/AptListService2/getSigunguAptList2",
             "https://apis.data.go.kr/1611000/AptListService/getSigunguAptList"]
 APT_INFO = ["https://apis.data.go.kr/1613000/AptBasisInfoServiceV5/getAphusBassInfoV5",
+            "https://apis.data.go.kr/1613000/AptBasisInfoService4/getAphusBassInfo4",
             "https://apis.data.go.kr/1613000/AptBasisInfoServiceV4/getAphusBassInfoV4",
             "https://apis.data.go.kr/1613000/AptBasisInfoServiceV3/getAphusBassInfoV3",
             "https://apis.data.go.kr/1613000/AptBasisInfoServiceV5/getAphusDtlInfoV5",
@@ -36,8 +38,17 @@ RENT_MONTHS = 6
 
 def get(url, params, key):
     ks = f"serviceKey={key}" if "%" in key else urllib.parse.urlencode({"serviceKey": key})
-    with urllib.request.urlopen(f"{url}?{ks}&{urllib.parse.urlencode(params)}", timeout=30) as r:
-        return r.read()
+    last = None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(f"{url}?{ks}&{urllib.parse.urlencode(params)}", timeout=40) as r:
+                return r.read()
+        except urllib.error.HTTPError:
+            raise
+        except Exception as e:     # 공공데이터포털 접속 지연(handshake timeout 등)은 잠깐 쉬고 다시
+            last = e
+            time.sleep(2 * (attempt + 1))
+    raise last
 
 
 def items_of(raw):
@@ -69,6 +80,10 @@ def items_of(raw):
 
 def call(cands, params, key, cfg, name):
     """성공한 주소를 기억하며 후보 주소를 차례로 시도"""
+    if cfg.get(name + "_plain") and "_type" in params:
+        params = {k: v for k, v in params.items() if k != "_type"}
+        if "numOfRows" in params:
+            params["numOfRows"] = min(int(params["numOfRows"]), 100)
     order = ([cfg[name]] if cfg.get(name) else []) + [u for u in cands if u != cfg.get(name)]
     last = None
     for u in order:
@@ -78,7 +93,17 @@ def call(cands, params, key, cfg, name):
             return its, tc
         except urllib.error.HTTPError as e:
             last = f"{u} → HTTP {e.code}"
-            if e.code not in (404, 500, 502):
+            if e.code == 400 and "_type" in params:
+                try:
+                    p2 = {k: v for k, v in params.items() if k != "_type"}
+                    if "numOfRows" in p2:
+                        p2["numOfRows"] = min(int(p2["numOfRows"]), 100)
+                    its, tc = items_of(get(u, p2, key))
+                    cfg[name] = u; cfg[name + "_plain"] = True
+                    return its, tc
+                except Exception as e2:
+                    last = f"{u} → {str(e2)[:120]}"
+            if e.code not in (400, 404, 500, 502):
                 break
         except Exception as e:
             last = f"{u} → {str(e)[:120]}"
@@ -107,8 +132,19 @@ def norm(s):
 
 
 # ---------- 1) 건축물대장 ----------
-def building(c, key, cfg):
-    sgg, umd, bun, ji = c["j"]
+def lot_from(c, dmap):
+    """건축물대장 지번: 실거래에 법정동코드가 있으면 그대로, 없으면 동 이름→코드 표 + 지번"""
+    if c.get("j"):
+        return c["j"]
+    jb, umd = c.get("jb") or "", dmap.get(c["umd"])
+    m = re.match(r"\s*(?:산\s*)?(\d+)(?:-(\d+))?", jb)
+    if not (umd and m):
+        return None
+    return [c["gu"], umd, m.group(1).zfill(4), (m.group(2) or "0").zfill(4)]
+
+
+def building(lot, key, cfg):
+    sgg, umd, bun, ji = lot
     p = {"sigunguCd": sgg, "bjdongCd": umd, "platGbCd": "0", "bun": bun, "ji": ji, "numOfRows": 100, "pageNo": 1, "_type": "json"}
     its, _ = call(BLD_RECAP, p, key, cfg, "recap")
     if its:
@@ -132,19 +168,22 @@ def kapt_index(gu, key, cfg):
     while True:
         its, tc = call(APT_LIST, {"sigunguCode": gu, "pageNo": page, "numOfRows": 1000, "_type": "json"}, key, cfg, "list")
         out += its
-        if not its or len(its) < 1000 or (tc and len(out) >= tc):
+        if not its or (tc and len(out) >= tc) or (not tc and len(its) < 100):
             break
         page += 1
-    idx = []
+    idx, dmap = [], {}
     for x in out:
         dong = ""
         for f in ("as4", "as3", "kaptAddr"):
             m = re.search(r"([가-힣0-9]+[동가리])(?:\s|$)", x.get(f) or "")
             if m:
                 dong = m.group(1); break
+        bjd = re.sub(r"\D", "", str(x.get("bjdCode") or ""))
+        if dong and len(bjd) == 10:
+            dmap.setdefault(dong, bjd[5:])
         if x.get("kaptCode"):
             idx.append((norm(x.get("kaptName")), dong, x["kaptCode"]))
-    return idx
+    return idx, dmap
 
 
 def kapt_match(c, idx):
@@ -197,6 +236,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--probe", action="store_true")
     ap.add_argument("--skip-rent", action="store_true")
+    ap.add_argument("--minutes", type=float, default=75, help="이 시간이 지나면 받은 데까지 저장하고 멈춤(나머지는 다음 실행 때)")
     a = ap.parse_args()
     key = os.environ.get("DATA_GO_KR_KEY", "").strip()
     if not key:
@@ -204,10 +244,15 @@ def main():
     data_path, cache_path = ROOT / "data/data.json", ROOT / "data/complex_info.json"
     data = json.loads(data_path.read_text(encoding="utf-8"))
     cache = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
+    if cache.get("v") != 2:      # 예전 버전이 승인 전 실패를 '못 찾음'으로 기록한 것 지우기
+        cache["miss"] = {}; cache["v"] = 2
+        cache.get("_api", {}).pop("list", None)
     cfg, info, miss = cache.setdefault("_api", {}), cache.setdefault("info", {}), cache.setdefault("miss", {})
     sizes = json.loads((ROOT / "data/regions.json").read_text(encoding="utf-8"))["sizes"]
     today = dt.date.today()
     status = {}
+    t_end = time.time() + a.minutes * 60
+    late = lambda: time.time() > t_end
 
     def save():
         for c in data["complexes"]:
@@ -221,71 +266,89 @@ def main():
     if a.probe:
         todo = todo[:1] or data["complexes"][:1]
 
-    # 1) 건축물대장
-    calls, ok_b, fail_b = 0, 0, None
-    for c in todo:
-        if not c.get("j") or calls >= MAX_CALLS:
-            continue
+    # 1) 구·시별 공동주택 단지 목록: 단지코드 + 동 이름→법정동코드 표
+    calls, idxs, fail_l = 0, {}, None
+    for gu in sorted({c["gu"] for c in todo}):
         try:
-            r = building(c, key, cfg); calls += 1
+            idxs[gu] = kapt_index(gu, key, cfg)
+        except Exception as e:
+            fail_l = str(e); print(f"단지 목록 {gu}: {e}", file=sys.stderr)
+            if not idxs:
+                break
+        if a.probe:
+            break
+    print(f"단지 목록: {len(idxs)}개 구·시" + (f" · 오류 {fail_l}" if fail_l else ""), file=sys.stderr)
+
+    # 2) 건축물대장: 용적률·건폐율·세대수·사용승인
+    ok_b, fail_b, no_lot = 0, None, 0
+    for c in todo:
+        lot = lot_from(c, idxs.get(c["gu"], ([], {}))[1])
+        if not lot:
+            no_lot += 1; continue
+        if calls >= MAX_CALLS or late():
+            break
+        if calls and calls % 300 == 0:
+            save()
+        try:
+            r = building(lot, key, cfg); calls += 1
             if r and any(r.values()):
                 info[c["k"]] = {k: v for k, v in r.items() if v}; ok_b += 1
         except Exception as e:
             fail_b = str(e)
-            if calls == 0:
-                break   # 첫 호출부터 실패하면 활용신청 안 된 것: 건너뜀
+            if ok_b == 0 and calls <= 1:
+                break   # 첫 호출부터 실패하면 활용신청·승인 문제: 건너뜀
         time.sleep(0.1)
     status["건축물대장"] = f"{ok_b}곳" + (f" (오류: {fail_b})" if fail_b and not ok_b else "")
-    print(f"건축물대장: 새로 {ok_b}곳" + (f" · 오류 {fail_b}" if fail_b else ""), file=sys.stderr)
+    print(f"건축물대장: 새로 {ok_b}곳 · 지번 없음 {no_lot}곳" + (f" · 오류 {fail_b}" if fail_b else ""), file=sys.stderr)
     save()
 
-    # 2) 공동주택 기본정보로 세대수·입주 보충
-    need = [c for c in todo if not (info.get(c["k"]) or {}).get("hh")]
-    by_gu, ok_k, fail_k = {}, 0, None
-    for c in need:
-        by_gu.setdefault(c["gu"], []).append(c)
-    for gu, cs in by_gu.items():
+    # 3) 공동주택 기본정보로 세대수·입주·동수 보충
+    ok_k, fail_k = 0, None
+    for c in todo:
+        cur = info.get(c["k"]) or {}
+        if late():
+            break
+        if cur.get("hh") and cur.get("ud") or c["gu"] not in idxs or calls >= MAX_CALLS:
+            continue
+        if calls and calls % 300 == 0:
+            save()
+        code = kapt_match(c, idxs[c["gu"]][0])
+        if not code:
+            continue
         try:
-            idx = kapt_index(gu, key, cfg)
+            r = kapt_info(code, key, cfg); calls += 1
+            if r:
+                cur = info.setdefault(c["k"], {})
+                for f, v in r.items():
+                    if v and not cur.get(f):
+                        cur[f] = v
+                ok_k += 1
         except Exception as e:
-            fail_k = str(e); print(f"단지 목록 {gu}: {e}", file=sys.stderr)
+            fail_k = str(e)
             if ok_k == 0:
                 break
-            continue
-        for c in cs:
-            code = kapt_match(c, idx)
-            if not code or calls >= MAX_CALLS:
-                if not code and c["k"] not in info:
-                    miss[c["k"]] = today.isoformat()
-                continue
-            try:
-                r = kapt_info(code, key, cfg); calls += 1
-                if r:
-                    cur = info.setdefault(c["k"], {})
-                    for f, v in r.items():
-                        if v and not cur.get(f):
-                            cur[f] = v
-                    ok_k += 1
-            except Exception as e:
-                fail_k = str(e)
-            time.sleep(0.1)
-        if a.probe:
-            break
-    for c in todo:
-        if c["k"] not in info:
-            miss.setdefault(c["k"], today.isoformat())
+        time.sleep(0.1)
+    if late():
+        print(f"시간 한도({a.minutes:.0f}분)로 여기까지 저장했어요. 나머지 단지는 다음 실행 때 이어서 받아요.", file=sys.stderr)
+    if ok_b + ok_k > 0 and not late():          # API가 실제로 됐을 때만 '못 찾음'으로 기억(승인 전 실패는 다음에 다시)
+        for c in todo:
+            if c["k"] not in info:
+                miss[c["k"]] = today.isoformat()
     status["공동주택 기본정보"] = f"{ok_k}곳" + (f" (오류: {fail_k})" if fail_k and not ok_k else "")
     print(f"공동주택 기본정보: 새로 {ok_k}곳" + (f" · 오류 {fail_k}" if fail_k else ""), file=sys.stderr)
     save()
 
-    # 3) 전세 보증금 중앙값 (매주 새로)
+    # 4) 전세 보증금 중앙값 (매주 새로)
     if not a.skip_rent:
         by_key, by_name = {c["k"]: c for c in data["complexes"]}, {}
         for c in data["complexes"]:
             by_name[(c["gu"], c["umd"], norm(c["name"]))] = c
         dep, n_rows, fail_r = {}, 0, None
         cut = (today - dt.timedelta(days=RENT_MONTHS * 30.5)).isoformat()
+        r_end = time.time() + 15 * 60
         for gu in data["regions"]:
+            if time.time() > r_end:
+                print("전세: 시간 한도로 일부 구·시는 다음 실행 때", file=sys.stderr); break
             try:
                 for ym in months(today, 2 if a.probe else RENT_MONTHS):
                     for it in rent_rows(gu, ym, key, cfg):
