@@ -174,6 +174,17 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
 .ql .qp em{display:block;font-style:normal;color:var(--short);font-weight:700}
 .ql .qp button{margin-top:4px;border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer}
 .ql .qp button[disabled]{border-color:var(--line);color:var(--muted);cursor:default}
+.slots .new{display:flex;gap:8px;margin:10px 0 4px}
+.slots .new input{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px}
+.slots .new button,.sl button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
+.slots .new button{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.sl{list-style:none;margin:6px 0 0;padding:0}
+.sl li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.sl li .nm{flex:1 1 160px;min-width:0}
+.sl li .nm b{font-weight:600;overflow-wrap:anywhere}
+.sl li .nm small{display:block;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.sl li.auto .nm b{color:var(--muted);font-weight:500}
+.sl li.on{background:var(--accent-soft)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:20}
 </style>
 
@@ -292,9 +303,16 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
         <div id="edit"></div>
       </details>
 
+      <section class="card mine slots" aria-label="저장 칸">
+        <h2 style="font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 6px;font-weight:600">저장 칸</h2>
+        <p class="fine" style="margin:0">지금 입력한 숫자와 후보 단지를 이름 붙여 저장해 두고, 눌러서 바로 바꿔볼 수 있습니다(예: "지금 매도", "2년 뒤 매도", "금리 6%"). 이 브라우저에만 저장됩니다.</p>
+        <div class="new"><input type="text" id="slotName" maxlength="30" placeholder="저장 칸 이름"><button type="button" id="slotSave">지금 상태 저장</button></div>
+        <ul class="sl" id="slotList"></ul>
+      </section>
+
       <section class="card mine" aria-label="내 설정">
         <h2 style="font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 6px;font-weight:600">내 설정</h2>
-        <p class="fine" style="margin:0">입력한 숫자와 후보 단지는 이 브라우저에만 저장되고 어디에도 전송되지 않습니다. 다른 기기로 옮기려면 개인 링크나 설정 파일을 쓰세요. 개인 링크에는 내 숫자가 들어 있으니 남에게 보내지 마세요.</p>
+        <p class="fine" style="margin:0">입력한 숫자와 후보 단지는 이 브라우저에만 저장되고 어디에도 전송되지 않습니다. 다른 기기로 옮기려면 개인 링크나 설정 파일을 쓰세요. 개인 링크에는 지금 상태만, 설정 파일에는 저장 칸까지 모두 들어갑니다. 둘 다 내 숫자가 들어 있으니 남에게 보내지 마세요.</p>
         <div class="btns">
           <button type="button" id="copyLink">개인 링크 복사</button>
           <button type="button" id="exportBtn">설정 파일 저장</button>
@@ -781,7 +799,8 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function(){ toast('개인 링크를 복사했습니다. 남에게 보내지 마세요.'); }, function(){ prompt('아래 링크를 복사하세요', url); });
   });
   $('exportBtn').addEventListener('click', function(){
-    var blob = new Blob([JSON.stringify(snapshot(), null, 1)], {type:'application/json'});
+    var all = snapshot(); all.slots = SLOTS;
+    var blob = new Blob([JSON.stringify(all, null, 1)], {type:'application/json'});
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '갈아타기-내설정.json';
     document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
   });
@@ -789,19 +808,81 @@ details.edit summary{cursor:pointer;font-weight:600;font-size:13px}
   $('importFile').addEventListener('change', function(e){
     var f = e.target.files[0]; if(!f) return;
     f.text().then(function(txt){
-      if(load(JSON.parse(txt))){ persist(); syncControls(); renderMarks(); refresh(); renderEditor(); toast('설정을 불러왔습니다'); }
+      var obj = JSON.parse(txt), added = 0;
+      putSlot(AUTO, snapshot());
+      if(Array.isArray(obj.slots)){
+        obj.slots.forEach(function(x){ if(x && x.name && x.data && x.name !== AUTO && !SLOTS.some(function(y){ return y.name === x.name; })){ SLOTS.push(x); added++; } });
+        saveSlots();
+      }
+      if(load(obj)){ persist(); syncControls(); renderMarks(); refresh(); renderEditor(); renderResults(); CUR = null; renderSlots(); toast('설정을 불러왔습니다' + (added ? ' · 저장 칸 ' + added + '개 추가' : '')); }
     }).catch(function(){ toast('설정 파일을 읽지 못했습니다'); });
     e.target.value = '';
   });
   $('resetAll').addEventListener('click', function(){
-    if(!confirm('입력값과 후보 단지를 모두 지울까요?')) return;
+    if(!confirm('지금 입력값과 후보 단지를 모두 지울까요? (저장 칸은 남습니다)')) return;
+    putSlot(AUTO, snapshot()); renderSlots();
     S = Object.assign({}, DEF); CANDS = [];
     try{ localStorage.removeItem(KEY); }catch(e){}
     syncControls(); renderMarks(); refresh(); renderEditor();
   });
 
+  /* 저장 칸: 이름 붙인 상태 여러 개. 불러오기 직전 상태는 '불러오기 전 자동 저장'에 남김 */
+  var SKEY = KEY + '-slots', AUTO = '불러오기 전 자동 저장', CUR = null;
+  var SLOTS = [];
+  try{ SLOTS = JSON.parse(localStorage.getItem(SKEY) || '[]') || []; }catch(e){ SLOTS = []; }
+  function saveSlots(){ try{ localStorage.setItem(SKEY, JSON.stringify(SLOTS)); }catch(e){ toast('저장 공간이 부족해 저장하지 못했습니다'); } }
+  function stamp(){ var d = new Date(); return d.getFullYear() + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + String(d.getDate()).padStart(2,'0') + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+  function brief(d){
+    var x = (d && d.S) || {}, n = (d && d.CANDS || []).length;
+    return esc(x.house || '지금 집') + ' ' + eok(+x.sale || 0) + ' · 저축 ' + eok(+x.save || 0) + '/년 · 후보 ' + n + '곳';
+  }
+  function putSlot(name, data){
+    var i = SLOTS.findIndex(function(x){ return x.name === name; });
+    var item = {name:name, at:stamp(), data:data};
+    if(i >= 0) SLOTS[i] = item; else if(name === AUTO) SLOTS.push(item); else SLOTS.unshift(item);
+    saveSlots();
+  }
+  function applySnap(d){ if(load(JSON.parse(JSON.stringify(d)))){ persist(); syncControls(); renderMarks(); refresh(); renderEditor(); renderResults(); } }
+  function renderSlots(){
+    var mine = SLOTS.filter(function(x){ return x.name !== AUTO; }), auto = SLOTS.filter(function(x){ return x.name === AUTO; });
+    var list = mine.concat(auto);
+    $('slotList').innerHTML = list.length ? list.map(function(x){
+      var i = SLOTS.indexOf(x), isAuto = x.name === AUTO;
+      return '<li class="' + (isAuto ? 'auto' : '') + (CUR === x.name ? ' on' : '') + '"><div class="nm"><b>' + esc(x.name) + '</b><small>' + esc(x.at) + ' · ' + brief(x.data) + '</small></div>' +
+        '<button type="button" data-act="load" data-i="' + i + '">불러오기</button>' +
+        (isAuto ? '' : '<button type="button" data-act="over" data-i="' + i + '">덮어쓰기</button><button type="button" data-act="ren" data-i="' + i + '">이름</button>') +
+        '<button type="button" data-act="del" data-i="' + i + '" aria-label="삭제">✕</button></li>';
+    }).join('') : '<li><span class="fine" style="margin:0">아직 저장한 칸이 없습니다.</span></li>';
+  }
+  $('slotSave').addEventListener('click', function(){
+    var name = $('slotName').value.trim() || ('저장 ' + stamp());
+    if(name === AUTO) name += ' (내 저장)';
+    if(SLOTS.some(function(x){ return x.name === name; }) && !confirm('"' + name + '" 칸이 이미 있습니다. 덮어쓸까요?')) return;
+    putSlot(name, snapshot()); CUR = name; $('slotName').value = ''; renderSlots(); toast('"' + name + '" 저장');
+  });
+  $('slotName').addEventListener('keydown', function(e){ if(e.key === 'Enter') $('slotSave').click(); });
+  $('slotList').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-act]'); if(!b) return;
+    var i = parseInt(b.getAttribute('data-i'), 10), x = SLOTS[i]; if(!x) return;
+    var act = b.getAttribute('data-act');
+    if(act === 'load'){
+      if(x.name !== AUTO) putSlot(AUTO, snapshot());
+      var d = x.data; applySnap(d); CUR = x.name; renderSlots(); toast('"' + x.name + '" 불러옴');
+    }else if(act === 'over'){
+      if(!confirm('"' + x.name + '"을 지금 상태로 덮어쓸까요?')) return;
+      putSlot(x.name, snapshot()); CUR = x.name; renderSlots(); toast('"' + x.name + '" 덮어씀');
+    }else if(act === 'ren'){
+      var nn = prompt('새 이름', x.name); if(!nn) return; nn = nn.trim().slice(0, 30); if(!nn || nn === AUTO) return;
+      if(SLOTS.some(function(y, j){ return j !== i && y.name === nn; })){ toast('같은 이름이 이미 있습니다'); return; }
+      if(CUR === x.name) CUR = nn; x.name = nn; saveSlots(); renderSlots();
+    }else if(act === 'del'){
+      if(!confirm('"' + x.name + '" 칸을 지울까요?')) return;
+      SLOTS.splice(i, 1); if(CUR === x.name) CUR = null; saveSlots(); renderSlots();
+    }
+  });
+
   function showInfo(msg){ $('dataInfo').textContent = msg; }
-  syncControls(); renderMarks(); refresh(); renderEditor();
+  syncControls(); renderMarks(); refresh(); renderEditor(); renderSlots();
   if(fromLink) toast('개인 설정을 불러왔습니다');
   showInfo('실거래 데이터 불러오는 중…');
   if('serviceWorker' in navigator && location.protocol === 'https:'){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
